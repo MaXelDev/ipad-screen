@@ -34,5 +34,11 @@ b.sendall(b'{"cmd":"refresh"}\n'); assert f.readline().startswith("{}),window.__
 for c in ("trams", "notion", "gmail", "imap", "quota_cmd"): providers.CFG[c] = None
 assert all(g() == providers.OFF for g in (providers.transport, providers.notion, providers.mail, providers.quota))
 assert all("cmd" not in m for m in p.MENU)      # l'iPad ne reçoit jamais les commandes
+# Cube Hub supprimé : le cube s'éteint, le reste démarre
+import importlib, cube
+for m in [m for m in sys.modules if m.split(".")[0] == "cubehub"]: del sys.modules[m]
+sys.path[:] = [d for d in sys.path if d != cube.ROOT]
+providers.CFG["cube_hub"] = "/dossier/absent"; importlib.reload(cube)
+assert cube.state() == cube.sprite() == providers.OFF
 f.close(); b.close(); assert l.dead.wait(2)
 print("OK")

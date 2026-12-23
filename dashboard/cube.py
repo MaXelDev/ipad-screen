@@ -6,7 +6,10 @@ import providers
 ROOT = os.path.expanduser(providers.CFG.get("cube_hub") or "")
 if ROOT:
     sys.path.append(ROOT)
-    from cubehub import constants as C, sessions as S
+    try:
+        from cubehub import constants as C, sessions as S
+    except Exception as e:          # Cube Hub supprimé, déplacé ou modifié : le reste du dashboard continue
+        print("Cube Hub introuvable, cube désactivé :", type(e).__name__); ROOT = ""
 
 _tok = {}       # transcript -> (taille, jetons)
 
