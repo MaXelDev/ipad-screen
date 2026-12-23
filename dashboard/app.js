@@ -16,6 +16,7 @@
     play: '<path d="M7 4.5v15l12-7.5z"/>',
     screen: '<path d="M3 5h18v11H3zM8 20h8M12 16v4"/>'
   };
+  var spr = null, cubeTimer = 0, cubeStep = 0, mood = "";
   var lastData = 0, track = null, trackAt = 0, net = [], pending = {};
 
   function $(id) { return document.getElementById(id); }
@@ -133,9 +134,33 @@
       }
       $("deck").innerHTML = h;
     },
+    cube: function (c) {
+      var h = "", i, o, cls = { done: "done1" };
+      $("claude").className = "card panel purple claude withcube";
+      $("cube").className = "cube " + (cls[c.status] || c.status);
+      txt("c-name", c.name); txt("c-label", c.label); txt("c-sub", c.sub);
+      for (i = 0; i < c.others.length; i++) {
+        o = c.others[i];
+        h += '<div class="line more ' + (cls[o.status] || esc(o.status)) + '"><i></i><span>' + esc(o.name) + "</span><em>" + esc(o.label) + "</em></div>";
+      }
+      $("c-more").innerHTML = h;
+      if (mood !== c.status) { mood = c.status; cubeStep = 0; animate(); }
+    },
+    cube_sprite: function (s) {
+      if (!s) { return; }
+      spr = s; $("cb").style.width = s.w + "px"; $("cb").style.backgroundImage = "url(" + s.uri + ")"; animate();
+    },
     ack: function (id) { clearTimeout(pending[id]); flash(id, "ok"); }
   };
   var FAIL = { transport: "tcl-list", notion: "task-list", mail: "mail-list" };
+
+  // Bande : images 0 à 20 = Claude bosse (animé), 21 attend, 22 terminé, 23 dort.
+  function animate() {
+    clearTimeout(cubeTimer); if (!spr) { return; }
+    var n = mood === "working" ? cubeStep : { waiting: 21, done: 22 }[mood] || 23;
+    $("cb").style.backgroundPosition = -n * spr.w + "px 0";
+    if (mood === "working") { cubeStep = (n + 1) % spr.ms.length; cubeTimer = setTimeout(animate, spr.ms[n]); }
+  }
 
   window.applyData = function (snap) {
     lastData = Date.now();

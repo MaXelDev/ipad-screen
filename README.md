@@ -107,7 +107,7 @@ Puis applique :
 - La rangée est prévue pour environ 8 tuiles, « 2e écran » compris.
 - La tuile devient **verte** quand le PC a lancé la commande, **rouge** s'il ne répond pas.
 
-Pour un nouveau pictogramme, ajoute un tracé SVG à `ICON` dans `dashboard/app.js`, puis lance `app/deploy.sh page` (SSH nécessaire).
+Pour un nouveau pictogramme, ajoute un tracé SVG à `ICON` dans `dashboard/app.js`, puis `./install.sh` et relance `IpadDash`.
 
 ## Configurer les cartes
 Dans `dashboard/config.json`, laisse `null` pour ce que tu n'utilises pas. Exemple complet, **valeurs inventées** :
@@ -122,7 +122,8 @@ Dans `dashboard/config.json`, laisse `null` pour ce que tu n'utilises pas. Exemp
              "kind": "Type", "exam": "Examen"},
   "gmail": {"label": "Urgent"},
   "imap": {"name": "Travail", "host": "imap.example.com", "port": 993, "folder": "INBOX/Urgent"},
-  "quota_cmd": ["python3", "/chemin/vers/quota.py"]
+  "quota_cmd": ["python3", "/chemin/vers/quota.py"],
+  "cube_hub": null
 }
 ```
 Les mots de passe ne vont **jamais** dans ce fichier, mais dans le trousseau du PC. La valeur est demandée sans s'afficher :
@@ -137,7 +138,8 @@ secret-tool store --label="iPad Screen" service ipad-screen key notion_token
 | Aujourd'hui (Notion) | noms des colonnes : `date` (date), `status` (état), `kind` (sélection) | `notion_token` |
 | Mails Gmail | libellé dont les non-lus sont affichés | `gmail_client_id`, `gmail_client_secret`, `gmail_refresh_token` (OAuth, accès `gmail.readonly`) |
 | Mails IMAP | dossier affiché en entier | `imap_user`, `imap_password` |
-| Claude | commande de ton choix | aucun |
+| Claude (quota) | commande de ton choix | aucun |
+| Claude (cube) | `cube_hub` : dossier d'un portage Linux en Python de [Cube Hub](https://github.com/Harlo9/cube-hub) (module `cubehub` et `resources/frames`). Montre ce que font tes sessions Claude Code. Laisse `null` si tu ne l'as pas. | aucun |
 
 La commande `quota_cmd` doit afficher deux lignes de cette forme :
 ```
@@ -147,6 +149,7 @@ semaine : 58 % utilisés, remise à zéro le 28/12 à 16:00
 Pour une autre ville ou un autre service, remplace la fonction correspondante dans `dashboard/providers.py` en gardant le même format de sortie.
 
 ## Comment ça marche
+- À la connexion, le PC remplace la page de l'app si elle est ancienne : modifier `index.html`, `style.css` ou `app.js` ne demande pas SSH.
 - `iproxy` ouvre un tunnel USB du PC vers l'iPad. L'app n'écoute qu'en local : 5902 pour les données et les boutons, 5901 pour la vidéo.
 - **L'iPad n'envoie que l'`id` d'un bouton**, jamais une commande. Le PC n'exécute que ce qui est dans `buttons.json`.
 - 2e écran : moniteur virtuel Mutter → H.264 (openh264) → décodeur de l'iPad. Le protocole est décrit en tête de `pc-pipeline/second_screen.py`.
@@ -169,7 +172,7 @@ Pour une autre ville ou un autre service, remplace la fonction correspondante da
 
 ## Développer
 - Aperçu sans iPad : `python3 dashboard/server.py`, puis http://localhost:8080. Tests : `python3 dashboard/test_dashboard.py`.
-- Safari 9 ne gère ni `grid`, ni `gap` en flexbox, ni ES6. Un navigateur récent le masque : vérifie avec `app/deploy.sh shot capture.png`.
+- Safari 9 ne gère ni `grid`, ni `gap` en flexbox, ni ES6. Un navigateur récent le masque : vérifie avec `app/deploy.sh shot capture.png`, ou sans SSH : `pkill -USR1 -f push_cable.py`, puis `afcclient get ipadscreen-shot.png` (avec `OPENSSL_CONF=tools/legacy-ssl.cnf`).
 - Recompiler l'app : [Theos](https://theos.dev) dans `~/theos`, une [chaîne pour Linux](https://github.com/kabiroberai/swift-toolchain-linux), le SDK `iPhoneOS9.3` ([theos/sdks](https://github.com/theos/sdks)), et `app/liblaunch.tbd` copié dans `usr/lib/system/` de ce SDK. `app/deploy.sh` compile alors tout seul.
 
 ## Limites connues

@@ -99,3 +99,19 @@ h2 { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--c); }
 .tile.on { border-color: var(--teal); }
 .btn.ok { background: var(--green) !important; color: var(--on); } .btn.ok svg { color: var(--on); }
 .btn.ko { background: var(--red) !important; color: var(--on); } .btn.ko svg { color: var(--on); }
+
+/* --- Cube Hub, dans la carte Claude --- */
+.cube { display: none; } .withcube .cube { display: block; }
+.cube b, .cube span, .cube small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb { height: 72px; margin-right: 12px; -webkit-flex: none; flex: none; } #cb { height: 72px; background-repeat: no-repeat; }
+.ci { -webkit-flex: 1; flex: 1; min-width: 0; } .ci b { font-size: 16px; } .ci span { font-size: 13px; margin: 2px 0; color: var(--s); } .ci small { font-size: 11px; color: var(--mut); }
+.working{--s:#6eb4f5} .waiting{--s:#e5671a} .done1{--s:#3fbf6e} .asleep{--s:var(--mut)}
+.more { font-size: 12px; margin-top: 6px; } .more i { width: 7px; height: 7px; border-radius: 4px; margin-right: 7px; background: var(--s); -webkit-flex: none; flex: none; }
+.more span { -webkit-flex: 1; flex: 1; } .more em { font-style: normal; color: var(--mut); }
+.waiting #cb { -webkit-animation: jump 4s infinite; animation: jump 4s infinite; }
+.asleep #cb { opacity: .55; -webkit-transform-origin: 50% 100%; -webkit-animation: breath 3s ease-in-out infinite; animation: breath 3s ease-in-out infinite; }
+@-webkit-keyframes jump { 0%, 10%, 100% { -webkit-transform: none; } 5% { -webkit-transform: translateY(-10px); } }
+@keyframes jump { 0%, 10%, 100% { transform: none; } 5% { transform: translateY(-10px); } }
+@-webkit-keyframes breath { 0%, 100% { -webkit-transform: none; } 50% { -webkit-transform: scale(1.03); } }
+@keyframes breath { 0%, 100% { transform: none; } 50% { transform: scale(1.03); } }
+.withcube .q { font-size: 13px; } .withcube .q b { font-size: 16px; } .withcube .q .bar { height: 6px; margin: 5px 0 4px; } .withcube .q small { font-size: 11px; }

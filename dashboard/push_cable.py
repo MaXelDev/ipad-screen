@@ -4,11 +4,11 @@ PC -> iPad : données du dashboard, envoyées seulement quand elles changent, + 
 iPad -> PC : appuis {"cmd":"<id>"} -> commande de la LISTE BLANCHE buttons.json (jamais arbitraire) ;
              {"cmd":"refresh"} -> tout renvoyer (page rechargée).
 Le PC est client TCP (via iproxy) ; l'app écoute."""
-import base64, colorsys, glob, io, json, os, re, socket, subprocess, sys, threading, time, urllib.request
+import base64, colorsys, glob, io, json, os, re, signal, socket, subprocess, sys, threading, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import providers, server  # server.stats() lit /proc ; providers pour le reste
+import build_embedded, cube, providers, server  # server.stats() lit /proc ; providers pour le reste
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 5902
 BUTTONS = providers.load("buttons")
@@ -39,6 +39,18 @@ def icon_uri(name):
 # ce que voit l'iPad : jamais les commandes. Logo pour une app, nom de pictogramme (app.js) pour une commande.
 MENU = [{"id": b["id"], "label": b["label"], "kind": b["kind"],
          "icon": icon_uri(b.get("icon")) if b["kind"] == "app" else b.get("icon", "")} for b in BUTTONS]
+
+
+def page_update():
+    """Ligne qui remplace la page de l'iPad si elle est ancienne (mise à jour sans SSH).
+    L'app exécute applyData(<ligne>) : on referme l'appel, puis on réécrit le document."""
+    html, tag = build_embedded.build()
+    js = lambda s: json.dumps(s).replace("</", "<\\/")
+    return ('{}),window.__PAGE!==%s&&(function(){var n=setTimeout(function(){},0);while(n--){clearTimeout(n);clearInterval(n)}'
+            'document.open();document.write(%s);document.close()})(),void(0' % (js(tag), js(html)))
+
+
+PAGE = page_update()
 
 
 def _run(*cmd):
@@ -97,7 +109,7 @@ def artwork(np):
 
 def fast():
     out = {}
-    for k, fn in (("stats", server.stats), ("now_playing", now_playing), ("volume", volume)):
+    for k, fn in (("stats", server.stats), ("now_playing", now_playing), ("volume", volume), ("cube", cube.state)):
         try:
             out[k] = fn()
         except Exception as e:
@@ -111,6 +123,10 @@ def fast():
 # providers.cached() décide quand interroger vraiment le réseau : on peut demander souvent.
 SLOW = {"weather": providers.weather, "transport": providers.transport, "notion": providers.notion,
         "mail": providers.mail, "quota": providers.quota}
+
+
+try: SPRITE = cube.sprite()
+except Exception as e: SPRITE = None; print("images de Cube Hub illisibles :", type(e).__name__)
 
 
 class Link:
@@ -129,10 +145,19 @@ class Link:
                 self.dead.set(); self.wake.set(); return
             if not force: self.sent.update(new)
 
+    def raw(self, line):
+        with self.lock:
+            try: self.sock.sendall((line + "\n").encode())
+            except OSError: self.dead.set(); self.wake.set()
+
+    def hello(self):
+        self.raw(PAGE)
+        self.send({"buttons": MENU, "cube_sprite": SPRITE})
+
     def handle(self, aid):
         if aid == "refresh":
             with self.lock: self.sent.clear()
-            self.send({"buttons": MENU}); self.wake.set(); return
+            self.hello(); self.wake.set(); return
         cmd = SCREEN if aid == "screen" else ACTIONS.get(aid)   # l'app passe en 2e écran : lancer l'émetteur
         if not cmd:
             print("appui ignoré (inconnu)"); return
@@ -170,20 +195,29 @@ class Link:
         threading.Thread(target=self.reader, daemon=True).start()
         if self.dead.wait(0.5): return False       # iproxy accepte même si l'app est fermée
         print("connecté à l'app")
-        self.send({"buttons": MENU}); self.slow_loop()
+        self.hello(); self.slow_loop()
         while not self.dead.is_set():
             self.wake.clear(); self.send(fast()); self.wake.wait(2)
         return True
 
 
+LINKS = []
+def shot(*_):
+    """kill -USR1 <pid> : l'app enregistre une capture, à lire par `afcclient get ipadscreen-shot.png`."""
+    js = "{}),(function(){var f=document.createElement('iframe');f.src='ipadscreen://shot';document.body.appendChild(f)})(),void(0"
+    if LINKS: threading.Thread(target=LINKS[0].raw, args=(js,), daemon=True).start()
+
+
 def main():
     sys.stdout.reconfigure(line_buffering=True)
+    signal.signal(signal.SIGUSR1, shot)
     while True:
         try:
             s = socket.create_connection(("127.0.0.1", PORT), timeout=10)
             s.settimeout(None)          # sinon recv() expire à 10 s et le lecteur meurt
             with s:
-                if Link(s).run(): print("app déconnectée, nouvelle tentative…")
+                LINKS[:] = [Link(s)]
+                if LINKS[0].run(): print("app déconnectée, nouvelle tentative…")
         except OSError:
             pass
         time.sleep(2)

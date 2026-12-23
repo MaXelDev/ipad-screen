@@ -10,7 +10,7 @@ for f in config buttons; do                       # réglages perso : créés un
 done
 D="$HOME/.app/ipad-screen"
 mkdir -p "$D"/{dashboard,pc-pipeline,shell}
-install -m 644 dashboard/{push_cable,providers,server}.py dashboard/{buttons,config}.json "$D/dashboard/"
+install -m 644 dashboard/{push_cable,providers,server,cube,build_embedded}.py dashboard/{index.html,style.css,app.js} dashboard/{buttons,config}.json "$D/dashboard/"
 install -m 755 pc-pipeline/{dashboard-cable.sh,second-screen.sh,second_screen.py} "$D/pc-pipeline/"
 install -m 644 shell/ipad.sh "$D/shell/"
 echo "installé dans $D — relancer : IpadStop puis IpadDash"

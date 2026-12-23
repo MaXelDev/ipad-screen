@@ -29,7 +29,7 @@ l = p.Link(a); threading.Thread(target=l.reader, daemon=True).start()
 b.sendall(b'{"cmd":"rm -rf"}\npas du json\n{"cmd":"ok"}\n'); assert json.loads(f.readline()) == {"ack": "ok"}
 l.send({"x": 1}); l.send({"x": 1}); l.send({"x": 2})
 assert [json.loads(f.readline()) for _ in range(2)] == [{"x": 1}, {"x": 2}]
-b.sendall(b'{"cmd":"refresh"}\n'); assert "buttons" in json.loads(f.readline()); assert "x" not in l.sent
+b.sendall(b'{"cmd":"refresh"}\n'); assert f.readline().startswith("{}),window.__PAGE!=="); assert "buttons" in json.loads(f.readline()); assert "x" not in l.sent
 # réglages d'exemple : cartes éteintes, pas d'accès réseau ni trousseau
 for c in ("trams", "notion", "gmail", "imap", "quota_cmd"): providers.CFG[c] = None
 assert all(g() == providers.OFF for g in (providers.transport, providers.notion, providers.mail, providers.quota))
