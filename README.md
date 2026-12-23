@@ -7,7 +7,7 @@ Donner une seconde vie à un vieil iPad 2 : un **dashboard** du PC et un **2e é
 
 - **Dashboard** : heure, météo, musique en cours (avec commandes et volume), CPU, RAM, température, disque, réseau, et en option trams, tâches Notion, mails urgents, quota Claude et sessions Claude Code avec le cube de [Cube Hub](https://github.com/Harlo9/cube-hub).
 - **Boutons** : lancer des apps ou des commandes sur le PC.
-- **Grande horloge** plein écran quand le PC est éteint ou débranché, ou en touchant l'heure (3 doigts pour revenir).
+- **Grande horloge** plein écran quand le PC est éteint ou débranché, ou en touchant l'heure (3 doigts pour revenir). Sur batterie sans PC : luminosité à 10 %, et veille automatique permise à 20 % de batterie.
 - **2e écran** : moniteur supplémentaire GNOME en 1024×768, jusqu'à 60 images/s, avec le toucher.
 - **Tout passe par le câble** : ni Wi-Fi ni serveur exposé.
 

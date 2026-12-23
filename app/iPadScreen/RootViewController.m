@@ -9,7 +9,8 @@
 @property (nonatomic, strong) DataSink *dataSink;
 @property (nonatomic, strong) UIButton *toggle;
 @property (nonatomic, strong) UILabel *statusLabel;
-@property (nonatomic, assign) BOOL screenMode;
+@property (nonatomic, assign) BOOL screenMode, streaming, away, saving;
+@property (nonatomic, assign) CGFloat userBrightness;
 @property (nonatomic, copy) NSString *dashboardURL;
 @property (nonatomic, assign) uint16_t listenPort;
 @property (nonatomic, assign) uint16_t dataPort;
@@ -84,7 +85,7 @@ extern CGImageRef UIGetScreenImage(void);
     three.numberOfTouchesRequired = 3;
     [self.videoView addGestureRecognizer:three];
     __weak typeof(self) ws = self;
-    self.sink.onStream = ^(BOOL on) { if (ws.screenMode) { if (on) [ws showHint]; else [ws showWaiting]; } };
+    self.sink.onStream = ^(BOOL on) { ws.streaming = on; if (ws.screenMode) { if (on) [ws showHint]; else [ws showWaiting]; } };
     [self.sink start];
 
     // Données du dashboard poussées par le PC via le câble (JSON par ligne)
@@ -113,7 +114,35 @@ extern CGImageRef UIGetScreenImage(void);
     self.statusLabel.textAlignment = NSTextAlignmentCenter;
     [self.view addSubview:self.statusLabel];
 
+    // Sur batterie sans PC : écran très sombre, puis veille autorisée quand la batterie est basse
+    [UIDevice currentDevice].batteryMonitoringEnabled = YES;
+    NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
+    for (NSString *n in @[UIDeviceBatteryStateDidChangeNotification, UIDeviceBatteryLevelDidChangeNotification, UIApplicationDidBecomeActiveNotification])
+        [nc addObserver:self selector:@selector(updatePower) name:n object:nil];
+    [nc addObserver:self selector:@selector(restoreBrightness) name:UIApplicationWillResignActiveNotification object:nil];
+
     [self updateUI];
+}
+
+- (void)setPCAway:(BOOL)on {
+    self.away = on;
+    if (on && self.screenMode && !self.streaming) [self setScreen:NO];      // PC éteint pendant le 2e écran : montrer l'horloge
+    [self updatePower];
+}
+
+- (void)updatePower {
+    UIDevice *d = [UIDevice currentDevice];
+    BOOL save = self.away && !self.streaming && d.batteryState == UIDeviceBatteryStateUnplugged;
+    if (save && !self.saving) {
+        self.saving = YES; self.userBrightness = [UIScreen mainScreen].brightness;
+        [UIScreen mainScreen].brightness = MIN(self.userBrightness, .1);
+    } else if (!save) [self restoreBrightness];
+    [UIApplication sharedApplication].idleTimerDisabled = !(save && d.batteryLevel <= .2);
+}
+
+- (void)restoreBrightness {
+    if (!self.saving) return;
+    self.saving = NO; [UIScreen mainScreen].brightness = self.userBrightness;
 }
 
 - (void)reloadDashboard {
@@ -183,6 +212,7 @@ extern CGImageRef UIGetScreenImage(void);
     if ([req.URL.scheme isEqualToString:@"ipadcmd"]) {
         NSString *cmd = req.URL.host ?: @"";
         if ([cmd isEqualToString:@"screen"]) [self performSelector:@selector(toggleMode) withObject:nil afterDelay:0.1];
+        else if ([cmd isEqualToString:@"away"] || [cmd isEqualToString:@"back"]) [self setPCAway:[cmd isEqualToString:@"away"]];
         else if (cmd.length) [self.dataSink sendLine:[NSString stringWithFormat:@"{\"cmd\":\"%@\"}", cmd]];
         return NO;
     }

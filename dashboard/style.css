@@ -34,20 +34,21 @@ h2 { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--c); }
 .foot b { font-size: 24px; font-weight: 500; }
 .date:first-letter { text-transform: uppercase; } .date { display: inline-block; }
 
-/* --- Grande horloge plein écran : PC déconnecté (.lost), ou heure touchée (.zen) --- */
+/* --- Grande horloge plein écran : PC déconnecté, ou heure touchée --- */
 #away { position: fixed; top: 0; left: 0; width: 1024px; height: 768px; z-index: 10; text-align: center; visibility: hidden; opacity: 0;
   background: #05070b -webkit-radial-gradient(50% 42%, 720px 520px, #15263a, #0a101a 55%, #05070b);
   -webkit-transition: opacity 1s, visibility 0s 1s; transition: opacity 1s, visibility 0s 1s; }
-.lost #away, .zen #away { visibility: visible; opacity: 1; -webkit-transition: opacity 1s; transition: opacity 1s; }
+.huge #away { visibility: visible; opacity: 1; -webkit-transition: opacity 1s; transition: opacity 1s; }
 .big-time { margin-top: 158px; font-size: 330px; line-height: 300px; font-weight: 100; letter-spacing: -12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .big-time .colon { color: var(--teal); position: relative; top: -30px; margin: 0 8px 0 -4px; }
 .secs { width: 420px; height: 3px; margin: 34px auto 30px; border-radius: 2px; background: var(--glass); overflow: hidden; }
 .secs span { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--teal); }
 .big-date { font-size: 34px; line-height: 42px; font-weight: 300; } .big-date:first-letter { text-transform: uppercase; }
 .off { position: absolute; left: 0; right: 0; bottom: 34px; font-size: 14px; color: var(--mut); } .off .dot { display: inline-block; margin-right: 8px; }
-.off { visibility: hidden; } .lost .off { visibility: visible; }
+.off, .lost .secs { visibility: hidden; } .lost .off { visibility: inherit; }
+.lost.huge #wrap { display: none; } .lost #away { background: #000; }      /* sur batterie : rien d'animé dessous */
 .hint { position: absolute; left: 0; right: 0; bottom: 34px; font-size: 14px; color: var(--mut); opacity: 0; }
-.live.zen .hint { -webkit-animation: hint 5s; animation: hint 5s; }
+.live.huge .hint { -webkit-animation: hint 5s; animation: hint 5s; }
 @-webkit-keyframes hint { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 1; } }
 @keyframes hint { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 1; } }
 

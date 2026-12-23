@@ -17,7 +17,7 @@
     screen: '<path d="M3 5h18v11H3zM8 20h8M12 16v4"/>'
   };
   var spr = null, cubeTimer = 0, cubeStep = 0, mood = "";
-  var zen = false, born = new Date(), lastData = 0, track = null, trackAt = 0, net = [], pending = {};
+  var zen = false, away = null, snooze = 0, shown = -1, born = new Date(), lastData = 0, track = null, trackAt = 0, net = [], pending = {};
 
   function $(id) { return document.getElementById(id); }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
@@ -36,11 +36,14 @@
 
   function tick() {
     var d = new Date(), h = d.getHours(), age = (d - (lastData || born)) / 1000;
+    var lost = age > 12, big = zen || (lost && d > snooze);
+    if (lost !== away) { away = lost; if (window.__CABLE__) { send(lost ? "away" : "back"); } }      // l'app baisse la luminosité sur batterie
+    if (lost && big && shown === d.getMinutes()) { return; }      // sur batterie : ne redessiner qu'une fois par minute
+    shown = lost && big ? d.getMinutes() : -1;
     txt("t-h", pad(h)); txt("t-m", pad(d.getMinutes())); txt("t-s", pad(d.getSeconds()));
     txt("date", DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]);
     txt("a-h", pad(h)); txt("a-m", pad(d.getMinutes())); txt("a-date", $("date").textContent); wid("a-s", d.getSeconds() * 100 / 59);
-    var lost = age > 12;      // plus de PC : grande horloge (#away)
-    document.body.className = (lost ? "lost" : lastData ? "live" : "") + (zen ? " zen" : "");
+    document.body.className = (lost ? "lost" : lastData ? "live" : "") + (big ? " huge" : "");
     txt("status", lost ? "PC déconnecté" : lastData ? "en direct" : "en attente du PC…");
     if (track && track.len) {
       var p = Math.min(track.len, track.pos + (track.status === "Playing" ? (d - trackAt) / 1000 : 0));
@@ -157,14 +160,14 @@
 
   // Bande : images 0 à 20 = Claude bosse (animé), 21 attend, 22 terminé, 23 dort.
   function animate() {
-    clearTimeout(cubeTimer); if (!spr) { return; }
+    clearTimeout(cubeTimer); if (!spr || away) { return; }
     var n = mood === "working" ? cubeStep : { waiting: 21, done: 22 }[mood] || 23;
     $("cb").style.backgroundPosition = -n * spr.w + "px 0";
     if (mood === "working") { cubeStep = (n + 1) % spr.ms.length; cubeTimer = setTimeout(animate, spr.ms[n]); }
   }
 
   window.applyData = function (snap) {
-    lastData = Date.now();
+    lastData = Date.now(); if (away) { tick(); animate(); }
     for (var k in snap) {
       if (!snap.hasOwnProperty(k) || !render[k]) { continue; }
       if (snap[k] && snap[k].off) { if (FAIL[k]) { empty(FAIL[k], "Non configuré<br>voir config.json"); } continue; }
@@ -198,7 +201,7 @@
   // touchend plutôt que click : évite les ~300 ms d'attente de Safari 9.
   var cur = null, x0, y0;
   document.addEventListener("touchstart", function (e) {
-    if (zen && e.touches.length >= 3) { zen = false; tick(); }
+    if (e.touches.length >= 3) { zen = false; if (away) { snooze = Date.now() + 20000; } tick(); }      // sans PC : dashboard 20 s
     cur = target(e.target); if (!cur) { return; }
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mark(cur, "on", true);
   }, false);
@@ -213,7 +216,9 @@
   document.addEventListener("touchcancel", function () { if (cur) { mark(cur, "on", false); cur = null; } }, false);
   document.addEventListener("click", function (e) { var el = target(e.target); if (el) { press(el); } }, false);
 
-  tick(); setInterval(tick, 1000);
+  (function loop() {      // sans PC : réveil toutes les 5 s au plus, à l'heure pile pour changer de minute
+    tick(); setTimeout(loop, away ? Math.min(5000, 60050 - Date.now() % 60000) : 1000);
+  })();
   if (window.__CABLE__) { send("refresh"); return; }
   // Navigateur (server.py) : lecture seule, sans boutons.
   ["stats", "weather", "transport", "notion", "mail", "quota"].forEach(function (k) {
