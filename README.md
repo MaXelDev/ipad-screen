@@ -153,10 +153,7 @@ Pour une autre ville ou un autre service, remplace la fonction correspondante da
 
 La carte Claude peut afficher le petit cube de **[Cube Hub](https://github.com/Harlo9/cube-hub)**, un projet de [Harlo9](https://github.com/Harlo9) (licence MIT) : bleu quand Claude Code travaille, orange quand il attend ta réponse, vert quand il a fini, endormi sans session. Elle montre la session active et deux autres au maximum.
 
-**Cube Hub n'est pas fourni ici, et l'original est une app macOS.** Pour l'utiliser sous Linux, il faut un portage en Python qui contient :
-- le module `cubehub` (`sessions.py` et `constants.py`) ;
-- les images du cube dans `resources/frames/card/` ;
-- le programme `cube-hook`, branché à Claude Code, qui note l'état des sessions dans `~/.cube-widget/sessions`.
+L'original est une app macOS. Sous Linux, installe d'abord le **[portage Fedora / GNOME](https://github.com/MaXelDev/cube-hub-fedora)** en suivant son README : il se place dans `~/.app/cube-hub` et se branche à Claude Code.
 
 Indique ensuite son dossier dans `dashboard/config.json`, puis lance `./install.sh` et relance `IpadDash` :
 ```json
