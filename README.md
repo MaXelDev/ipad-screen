@@ -5,7 +5,7 @@ Donner une seconde vie à un vieil iPad 2 : un **dashboard** du PC et un **2e é
 ![Dashboard](docs/dashboard.png)
 *Aperçu généré sur PC avec des données inventées. Le rendu sur l'iPad diffère légèrement (police).*
 
-- **Dashboard** : heure, météo, musique en cours (avec commandes et volume), CPU, RAM, température, disque, réseau, et en option trams, tâches Notion, mails urgents, quota Claude.
+- **Dashboard** : heure, météo, musique en cours (avec commandes et volume), CPU, RAM, température, disque, réseau, et en option trams, tâches Notion, mails urgents, quota Claude et sessions Claude Code avec le cube de [Cube Hub](https://github.com/Harlo9/cube-hub).
 - **Boutons** : lancer des apps ou des commandes sur le PC.
 - **2e écran** : moniteur supplémentaire GNOME en 1024×768, jusqu'à 60 images/s, avec le toucher.
 - **Tout passe par le câble** : ni Wi-Fi ni serveur exposé.
@@ -139,7 +139,7 @@ secret-tool store --label="iPad Screen" service ipad-screen key notion_token
 | Mails Gmail | libellé dont les non-lus sont affichés | `gmail_client_id`, `gmail_client_secret`, `gmail_refresh_token` (OAuth, accès `gmail.readonly`) |
 | Mails IMAP | dossier affiché en entier | `imap_user`, `imap_password` |
 | Claude (quota) | commande de ton choix | aucun |
-| Claude (cube) | `cube_hub` : dossier d'un portage Linux en Python de [Cube Hub](https://github.com/Harlo9/cube-hub) (module `cubehub` et `resources/frames`). Montre ce que font tes sessions Claude Code. Laisse `null` si tu ne l'as pas. | aucun |
+| Claude (cube) | `cube_hub` : voir [Cube Hub](#cube-hub-facultatif) | aucun |
 
 La commande `quota_cmd` doit afficher deux lignes de cette forme :
 ```
@@ -147,6 +147,22 @@ session : 34 % utilisés, remise à zéro le 23/12 à 18:00
 semaine : 58 % utilisés, remise à zéro le 28/12 à 16:00
 ```
 Pour une autre ville ou un autre service, remplace la fonction correspondante dans `dashboard/providers.py` en gardant le même format de sortie.
+
+## Cube Hub (facultatif)
+![Cube Hub dans la carte Claude](docs/cube-hub.png)
+
+La carte Claude peut afficher le petit cube de **[Cube Hub](https://github.com/Harlo9/cube-hub)**, un projet de [Harlo9](https://github.com/Harlo9) (licence MIT) : bleu quand Claude Code travaille, orange quand il attend ta réponse, vert quand il a fini, endormi sans session. Elle montre la session active et deux autres au maximum.
+
+**Cube Hub n'est pas fourni ici, et l'original est une app macOS.** Pour l'utiliser sous Linux, il faut un portage en Python qui contient :
+- le module `cubehub` (`sessions.py` et `constants.py`) ;
+- les images du cube dans `resources/frames/card/` ;
+- le programme `cube-hook`, branché à Claude Code, qui note l'état des sessions dans `~/.cube-widget/sessions`.
+
+Indique ensuite son dossier dans `dashboard/config.json`, puis lance `./install.sh` et relance `IpadDash` :
+```json
+"cube_hub": "~/.app/cube-hub"
+```
+Sans Cube Hub, laisse `null` : le reste du dashboard fonctionne normalement.
 
 ## Comment ça marche
 - À la connexion, le PC remplace la page de l'app si elle est ancienne : modifier `index.html`, `style.css` ou `app.js` ne demande pas SSH.
@@ -180,4 +196,4 @@ Pour une autre ville ou un autre service, remplace la fonction correspondante da
 - L'interface est en français.
 
 ## Licence
-[MIT](LICENSE). Projet indépendant, sans lien avec Apple, GNOME ou les services cités. Style inspiré de [PhoneBox](https://github.com/ersinkoc/phonebox).
+[MIT](LICENSE). Projet indépendant, sans lien avec Apple, GNOME ou les services cités. Style inspiré de [PhoneBox](https://github.com/ersinkoc/phonebox), cube de [Cube Hub](https://github.com/Harlo9/cube-hub) (MIT, © Harlo9).
