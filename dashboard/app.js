@@ -17,7 +17,7 @@
     screen: '<path d="M3 5h18v11H3zM8 20h8M12 16v4"/>'
   };
   var spr = null, cubeTimer = 0, cubeStep = 0, mood = "";
-  var lastData = 0, track = null, trackAt = 0, net = [], pending = {};
+  var zen = false, born = new Date(), lastData = 0, track = null, trackAt = 0, net = [], pending = {};
 
   function $(id) { return document.getElementById(id); }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
@@ -35,11 +35,12 @@
   function rate(k) { return k < 1000 ? k + " Ko" : (k / 1024).toFixed(1).replace(".", ",") + " Mo"; }
 
   function tick() {
-    var d = new Date(), h = d.getHours(), age = (d - lastData) / 1000;
+    var d = new Date(), h = d.getHours(), age = (d - (lastData || born)) / 1000;
     txt("t-h", pad(h)); txt("t-m", pad(d.getMinutes())); txt("t-s", pad(d.getSeconds()));
     txt("date", DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]);
-    var lost = lastData && age > 12;
-    document.body.className = lost ? "lost" : lastData ? "live" : "";
+    txt("a-h", pad(h)); txt("a-m", pad(d.getMinutes())); txt("a-date", $("date").textContent); wid("a-s", d.getSeconds() * 100 / 59);
+    var lost = age > 12;      // plus de PC : grande horloge (#away)
+    document.body.className = (lost ? "lost" : lastData ? "live" : "") + (zen ? " zen" : "");
     txt("status", lost ? "PC déconnecté" : lastData ? "en direct" : "en attente du PC…");
     if (track && track.len) {
       var p = Math.min(track.len, track.pos + (track.status === "Playing" ? (d - trackAt) / 1000 : 0));
@@ -185,7 +186,9 @@
     mark(el, c, true); setTimeout(function () { mark(el, c, false); }, 350);
   }
   function press(el) {
-    var id = el.getAttribute("data-cmd"); send(id);
+    var id = el.getAttribute("data-cmd");
+    if (id === "clock") { zen = true; tick(); return; }      // reste sur l'iPad
+    send(id);
     if (id === "screen") { return; }
     clearTimeout(pending[id]);
     pending[id] = setTimeout(function () { flash(id, "ko"); }, 2000);
@@ -195,6 +198,7 @@
   // touchend plutôt que click : évite les ~300 ms d'attente de Safari 9.
   var cur = null, x0, y0;
   document.addEventListener("touchstart", function (e) {
+    if (zen && e.touches.length >= 3) { zen = false; tick(); }
     cur = target(e.target); if (!cur) { return; }
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mark(cur, "on", true);
   }, false);
