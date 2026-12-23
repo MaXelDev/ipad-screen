@@ -108,7 +108,7 @@ def notion():
         rows = _notion_query(token, c["database"], {"filter": {"and": [
             {"property": c["date"], "date": {"equals": today}},
             {"property": kind, "select": {"does_not_equal": c["exam"]}}]}})
-        tasks = [{"title": _txt(p, c["title"]), "done": _txt(p, c["status"]) == done} for p in rows]
+        tasks = [{"title": _txt(p, c["title"]), "subject": _txt(p, kind), "done": _txt(p, c["status"]) == done} for p in rows]
         ex = _notion_query(token, c["database"], {"filter": {"and": [
             {"property": kind, "select": {"equals": c["exam"]}},
             {"property": c["date"], "date": {"on_or_after": today}},

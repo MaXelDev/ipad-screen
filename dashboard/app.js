@@ -98,7 +98,7 @@
       t.sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
       for (i = 0; i < t.length; i++) {
         if (t[i].done) { done++; }
-        h += '<div class="it' + (t[i].done ? " done" : "") + '"><i class="chk"></i><span class="t">' + esc(t[i].title) + "</span></div>";
+        h += '<div class="it' + (t[i].done ? " done" : "") + '"><i class="chk"></i><span class="t">' + (t[i].subject ? "<small>" + esc(t[i].subject) + "</small>" : "") + esc(t[i].title) + "</span></div>";
       }
       txt("n-count", t.length ? done + "/" + t.length : "");
       if (h) { $("task-list").innerHTML = h; } else { empty("task-list", "Rien de prévu"); }

@@ -13,7 +13,7 @@ import build_embedded, cube, providers, server  # server.stats() lit /proc ; pro
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 5902
 BUTTONS = providers.load("buttons")
 ACTIONS = {b["id"]: b["cmd"] for b in BUTTONS}          # liste blanche id -> commande
-SCREEN = "exec python3 '%s' >\"$HOME/.cache/ipadscreen.log\" 2>&1" % os.path.join(HERE, "..", "pc-pipeline", "second_screen.py")
+SCREEN = "exec python3 '%s' >>\"$HOME/.cache/ipadscreen.log\" 2>&1" % os.path.join(HERE, "..", "pc-pipeline", "second_screen.py")
 
 
 def icon_uri(name):

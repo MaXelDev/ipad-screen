@@ -73,7 +73,7 @@ h2 { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--c); }
 .panel:after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 44px; z-index: 2; background: -webkit-linear-gradient(top, var(--fade), var(--card)); border-radius: 0 0 17px 17px; -webkit-transform: translateZ(0); pointer-events: none; } .claude:after { display: none; }   /* fondu : la liste continue */
 .body { border-radius: 0 0 10px 10px; padding-bottom: 20px; -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; } .body::-webkit-scrollbar { display: none; }
 .it { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); line-height: 18px; } .it:last-child { border: 0; }
-.it .t { -webkit-flex: 1; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.it .t { -webkit-flex: 1; flex: 1; min-width: 0; word-wrap: break-word; } .it small { display: block; font-size: 11px; font-weight: 700; line-height: 15px; color: var(--c); }
 .it b { margin-left: 8px; font-variant-numeric: tabular-nums; }
 .badge { width: 28px; margin-right: 9px; border-radius: 6px; font-size: 12px; font-weight: 700; text-align: center; color: var(--on); background: var(--cyan); } .badge.T1 { background: var(--pink); }
 .sens { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; } .sens:first-child { border: 0; margin: 0; padding: 0; }

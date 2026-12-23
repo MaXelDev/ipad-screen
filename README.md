@@ -71,9 +71,10 @@ Une fois l'app installée, tu peux désinstaller OpenSSH : il ne sert qu'à la m
 | `IpadDash` | lance le dashboard (ouvre l'app sur l'iPad) |
 | `IpadStop` | arrête tout |
 | `IpadScreen` | 2e écran seul, sans le dashboard |
+| `IpadScreenOff` | retire le 2e écran, sans arrêter le dashboard |
 
 - Touche la tuile **2e écran** pour étendre le bureau. Règle sa position dans Paramètres > Écrans.
-- Touche avec **3 doigts** pour revenir au dashboard.
+- Touche avec **3 doigts** pour revenir au dashboard. L'écran reste actif côté PC : les fenêtres y sont encore au retour. Pour le retirer : `IpadScreenOff`.
 
 Au premier lancement, les cartes facultatives indiquent « Non configuré » :
 

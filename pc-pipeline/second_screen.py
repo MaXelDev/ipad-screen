@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """2e écran : moniteur virtuel GNOME -> H.264 -> câble -> app iPadScreen, et toucher iPad -> GNOME.
-Lancé par la tuile « 2e écran » (via push_cable.py) ; s'arrête, et retire le moniteur, quand l'iPad quitte ce mode.
+Lancé par la tuile « 2e écran » (via push_cable.py) ; le moniteur et ses fenêtres
+restent quand l'iPad quitte ce mode, et la vidéo reprend au retour. Arrêt : IpadScreenOff, IpadStop ou GNOME.
   --wait : attend que l'app passe en mode 2e écran (lancement à la main).
 
 PC -> iPad : [longueur u32][type u8][données]   1 = avcC (SPS/PPS), 2 = image, 3 = image clé (AVCC)
@@ -21,7 +22,7 @@ def log(*a): print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 class Monitor:
     """Moniteur virtuel lié à une session RemoteDesktop (nécessaire pour injecter le toucher)."""
-    def __init__(self, on_node):
+    def __init__(self, on_node, on_closed):
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         self.rd = self.call(RD, "/org/gnome/Mutter/RemoteDesktop", RD, "CreateSession", None, "(o)")[0]
         sid = self.call(RD, self.rd, "org.freedesktop.DBus.Properties", "Get",
@@ -32,6 +33,8 @@ class Monitor:
                                 GLib.Variant("(a{sv})", ({"cursor-mode": GLib.Variant("u", 1)},)), "(o)")[0]
         self.bus.signal_subscribe(SC, SC + ".Stream", "PipeWireStreamAdded", self.stream, None,
                                   Gio.DBusSignalFlags.NONE, lambda *a: on_node(a[5][0]))
+        self.bus.signal_subscribe(RD, RD + ".Session", "Closed", self.rd, None,
+                                  Gio.DBusSignalFlags.NONE, lambda *a: on_closed("arrêté depuis GNOME"))
         self.call(RD, self.rd, RD + ".Session", "Start")
 
     def call(self, dest, path, iface, method, args=None, reply="()"):
@@ -49,11 +52,11 @@ class Monitor:
 
 class Streamer:
     def __init__(self, sock):
-        self.sock, self.loop = sock, GLib.MainLoop()
+        self.sock, self.loop, self.lock = sock, GLib.MainLoop(), threading.Lock()
         self.sent = self.acked = self.skipped = 0
         self.times, self.lat = collections.deque(), []
         self.config = self.pipe = None
-        self.monitor = Monitor(self.start)
+        self.monitor = Monitor(self.start, self.stop)
 
     def start(self, node):
         self.pipe = Gst.parse_launch(
@@ -72,6 +75,7 @@ class Streamer:
         self.monitor.touch(0, 0, W - 1, H - 1); self.monitor.touch(2, 0, 0, 0)
 
     def gate(self, pad, info):
+        if not self.sock: return Gst.PadProbeReturn.DROP      # iPad sur le dashboard : ne rien encoder
         if self.sent - self.acked >= MAX_INFLIGHT:
             self.skipped += 1; return Gst.PadProbeReturn.DROP
         return Gst.PadProbeReturn.OK
@@ -82,27 +86,50 @@ class Streamer:
         s = sink.emit("pull-sample"); b = s.get_buffer()
         cfg = s.get_caps().get_structure(0).get_value("codec_data")
         cfg = cfg.extract_dup(0, cfg.get_size())
-        try:
-            if cfg != self.config: self.config = cfg; self.packet(1, cfg)
-            self.sent += 1; self.times.append(time.monotonic())
-            self.packet(2 if b.has_flags(Gst.BufferFlags.DELTA_UNIT) else 3, b.extract_dup(0, b.get_size()))
-        except OSError:
-            self.stop("iPad déconnecté"); return Gst.FlowReturn.EOS
+        with self.lock:
+            if not self.sock: return Gst.FlowReturn.OK
+            try:
+                if cfg != self.config: self.config = cfg; self.packet(1, cfg)
+                self.sent += 1; self.times.append(time.monotonic())
+                self.packet(2 if b.has_flags(Gst.BufferFlags.DELTA_UNIT) else 3, b.extract_dup(0, b.get_size()))
+            except OSError: pass            # le lecteur voit aussi la coupure et attend le retour de l'iPad
         return Gst.FlowReturn.OK
 
+    def key_frame(self):
+        if self.pipe:
+            self.pipe.get_by_name("enc").get_static_pad("src").send_event(
+                GstVideo.video_event_new_upstream_force_key_unit(Gst.CLOCK_TIME_NONE, True, 0))
+
     def reader(self):
-        f = self.sock.makefile("rb")
+        while True:
+            self.serve(self.sock)
+            log("l'iPad a quitté le 2e écran, le moniteur reste")
+            old = self.sock
+            try: old.shutdown(socket.SHUT_RDWR)     # débloque un envoi en cours, qui tient le verrou
+            except OSError: pass
+            with self.lock: self.sock = None
+            old.close()
+            sock = connect(True)
+            with self.lock:                         # l'app a tout oublié : renvoyer la config et une image clé
+                self.config, self.sent, self.acked = None, 0, 0
+                self.times.clear(); self.sock = sock
+            self.key_frame(); log("l'iPad est revenu")
+
+    def serve(self, sock):
+        """Lit le toucher et les accusés jusqu'à la coupure, puis relève les doigts encore posés."""
+        f, down = sock.makefile("rb"), set()
         while True:
             try: m = f.read(6)
             except OSError: m = b""
-            if len(m) < 6: self.stop("l'iPad a quitté le mode 2e écran"); return
+            if len(m) < 6: break
             kind, slot, x, y = struct.unpack(">BBHH", m)
-            if kind <= 2: self.monitor.touch(kind, slot, x * (W - 1) / 65535, y * (H - 1) / 65535)
+            if kind <= 2:
+                (down.discard if kind == 2 else down.add)(slot)
+                self.monitor.touch(kind, slot, x * (W - 1) / 65535, y * (H - 1) / 65535)
             elif kind == 9 and self.times:
                 self.lat.append(time.monotonic() - self.times.popleft()); self.acked += 1
-            elif kind == 8 and self.pipe:
-                self.pipe.get_by_name("enc").get_static_pad("src").send_event(
-                    GstVideo.video_event_new_upstream_force_key_unit(Gst.CLOCK_TIME_NONE, True, 0))
+            elif kind == 8: self.key_frame()
+        for slot in down: self.monitor.touch(2, slot, 0, 0)
 
     def report(self):
         l, self.lat = sorted(self.lat), []
@@ -119,7 +146,6 @@ class Streamer:
         GLib.timeout_add(5000, self.report)
         for sig in (signal.SIGINT, signal.SIGTERM): GLibUnix.signal_add(0, sig, lambda: self.stop("arrêt demandé"))
         log("2e écran démarré"); self.loop.run()
-        self.sock.close()
         if self.pipe: self.pipe.set_state(Gst.State.NULL)   # Mutter retire le moniteur quand ce processus se termine
 
 
@@ -140,7 +166,9 @@ def connect(wait):
 def main():
     lock = open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "ipad-second-screen.lock"), "w")
     try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError: sys.exit("déjà lancé")
+    except OSError: sys.exit("déjà lancé")      # il attend le retour de l'iPad et reprend tout seul
+    try: os.ftruncate(1, 0)                     # journal neuf ; ouvert en ajout, un « déjà lancé » ne l'efface pas
+    except OSError: pass
     Gst.init(None)
     proxy = None if "--no-proxy" in sys.argv else subprocess.Popen(
         ["iproxy", f"{PORT}:{PORT}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
