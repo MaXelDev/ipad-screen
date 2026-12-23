@@ -21,7 +21,7 @@ iPad 2 Wi-Fi (`iPad2,1`), iOS 9.3.5, avec Fedora 44 et GNOME 50 (Wayland). D'aut
 **Le jailbreak se fait à tes risques.** Fais une sauvegarde et n'utilise pas un iPad qui contient des données importantes.
 
 1. **Jailbreak.** Sur iOS 8.0 à 9.3.6 en 32 bits, [Carbon](https://ios.cfw.guide/using-carbon/) se lance depuis Safari, sans compte Apple. Cydia apparaît une fois terminé.
-2. **Le rendre permanent (conseillé).** Installe l'untether [iocaste](https://github.com/staturnz/iocaste) en suivant son guide. Sinon, le jailbreak est à refaire après chaque redémarrage.
+2. **Le rendre permanent (iOS 9.3.5 et 9.3.6).** Dans Cydia, installe l'untether [iocaste](https://github.com/staturnzz/iocaste) comme l'explique le [guide Carbon](https://ios.cfw.guide/using-carbon/), sans quitter Cydia pendant l'installation. Sinon, le jailbreak est à refaire après chaque redémarrage. Jusqu'à iOS 9.3.4, Carbon est déjà permanent.
 3. **Dans Cydia, installe** :
    - **OpenSSH**, indispensable pour copier l'app depuis le PC ;
    - **Link Identity Editor** (`ldid`), qui signe l'app.
