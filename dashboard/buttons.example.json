@@ -1,0 +1,15 @@
+[
+  {"id": "firefox", "label": "Firefox", "kind": "app", "icon": "firefox", "cmd": "firefox"},
+  {"id": "files", "label": "Fichiers", "kind": "app", "icon": "org.gnome.Nautilus", "cmd": "nautilus --new-window"},
+  {"id": "calc", "label": "Calculatrice", "kind": "app", "icon": "org.gnome.Calculator", "cmd": "gnome-calculator"},
+  {"id": "music", "label": "Musique", "kind": "cmd", "icon": "music", "cmd": "xdg-open https://music.youtube.com"},
+  {"id": "chill", "label": "Chill", "kind": "cmd", "icon": "moon", "cmd": "firefox --kiosk https://www.youtube.com"},
+  {"id": "dev", "label": "Dev", "kind": "cmd", "icon": "code", "cmd": "code & firefox https://github.com &"},
+  {"id": "lock", "label": "Verrouiller", "kind": "cmd", "icon": "lock", "cmd": "loginctl lock-session"},
+  {"id": "mprev", "label": "Préc", "kind": "media", "cmd": "playerctl previous"},
+  {"id": "mplay", "label": "Play/Pause", "kind": "media", "cmd": "playerctl play-pause"},
+  {"id": "mnext", "label": "Suiv", "kind": "media", "cmd": "playerctl next"},
+  {"id": "vdown", "label": "Vol-", "kind": "media", "cmd": "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%-"},
+  {"id": "vmute", "label": "Muet", "kind": "media", "cmd": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"},
+  {"id": "vup", "label": "Vol+", "kind": "media", "cmd": "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+"}
+]

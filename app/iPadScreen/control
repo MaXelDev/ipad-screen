@@ -1,0 +1,9 @@
+Package: com.maxel.ipadscreen
+Name: iPadScreen
+Version: 0.1.0
+Architecture: iphoneos-arm
+Description: Dashboard + 2e ecran H.264 pour iPad 2 (iOS 9)
+Maintainer: MaXel
+Author: MaXel
+Section: Utilities
+Depends: firmware (>= 8.0)

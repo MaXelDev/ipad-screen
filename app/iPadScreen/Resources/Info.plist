@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>fr</string>
+  <key>CFBundleDisplayName</key><string>iPad Screen</string>
+  <key>CFBundleExecutable</key><string>iPadScreen</string>
+  <key>CFBundleIdentifier</key><string>com.maxel.ipadscreen</string>
+  <key>CFBundleName</key><string>iPadScreen</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>0.1.0</string>
+  <key>LSRequiresIPhoneOS</key><true/>
+  <key>MinimumOSVersion</key><string>8.0</string>
+  <key>UIDeviceFamily</key><array><integer>2</integer></array>
+  <key>UISupportedInterfaceOrientations</key>
+  <array>
+    <string>UIInterfaceOrientationLandscapeLeft</string>
+    <string>UIInterfaceOrientationLandscapeRight</string>
+  </array>
+  <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+  <key>DTPlatformName</key><string>iphoneos</string>
+  <key>DTSDKName</key><string>iphoneos9.3</string>
+  <key>CFBundleIconFiles</key>
+  <array>
+    <string>Icon-76.png</string><string>Icon-76@2x.png</string><string>Icon-60@2x.png</string>
+  </array>
+  <key>CFBundleIcons</key>
+  <dict><key>CFBundlePrimaryIcon</key><dict>
+    <key>CFBundleIconFiles</key><array><string>Icon-76</string><string>Icon-60</string></array>
+  </dict></dict>
+  <key>NSAppTransportSecurity</key>
+  <dict><key>NSAllowsArbitraryLoads</key><true/></dict>
+  <key>CFBundleURLTypes</key>
+  <array><dict><key>CFBundleURLName</key><string>com.maxel.ipadscreen</string>
+    <key>CFBundleURLSchemes</key><array><string>ipadscreen</string></array></dict></array>
+  <key>UIStatusBarHidden</key><true/>
+  <key>UIViewControllerBasedStatusBarAppearance</key><false/>
+</dict>
+</plist>

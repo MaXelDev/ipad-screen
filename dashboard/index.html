@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1024, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>iPad Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+
+  <div class="row band">
+    <section class="card clock">
+      <div class="line top"><i class="dot" id="led"></i><b id="s-host">PC</b><span class="mut" id="s-up"></span><span class="end mut" id="status">connexion…</span></div>
+      <div class="time"><span id="t-h">--</span><span class="colon">:</span><span id="t-m">--</span><sup id="t-s"></sup></div>
+      <div class="line foot"><span class="date" id="date"></span><span class="end"><b id="w-temp">--°</b> <span class="mut" id="w-feels"></span></span></div>
+    </section>
+
+    <section class="card media idle" id="media">
+      <div class="tint" id="tint"></div>
+      <div class="art" id="art"></div>
+      <div class="np">
+        <div class="player" id="np-player"></div>
+        <div class="title" id="np-title">Aucune lecture</div>
+        <div class="artist" id="np-artist">Lance de la musique sur le PC</div>
+        <div class="prog"><div class="bar"><span id="np-bar"></span></div><div class="line times"><span id="np-pos"></span><span class="end" id="np-len"></span></div></div>
+        <div class="line ctrl">
+          <div class="btn round tr" role="button" aria-label="Précédent" data-cmd="mprev"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM20 6v12l-9-6z"/></svg></div>
+          <div class="btn round big tr" role="button" aria-label="Lecture ou pause" data-cmd="mplay"><svg viewBox="0 0 24 24"><path id="np-icon" d="M8 5v14l11-7z"/></svg></div>
+          <div class="btn round tr" role="button" aria-label="Suivant" data-cmd="mnext"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM4 6l9 6-9 6z"/></svg></div>
+          <div class="end line vol">
+            <div class="btn round" role="button" aria-label="Baisser le volume" data-cmd="vdown"><svg viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg></div>
+            <div class="btn round lvl" role="button" aria-label="Couper le son" data-cmd="vmute"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="st" id="v-icon" d="M16 9q2.5 3 0 6"/></svg><span id="v-pct">--</span></div>
+            <div class="btn round" role="button" aria-label="Monter le volume" data-cmd="vup"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="row stats">
+    <div class="card stat cyan"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-cpu" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>CPU</h2><div class="v"><b id="s-cpu">--</b> %</div></div>
+    <div class="card stat purple"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-ram" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>RAM</h2><div class="v"><b id="s-ram">--</b> %</div></div>
+    <div class="card stat amber"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-temp" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>TEMP</h2><div class="v"><b id="s-temp">--</b> °C</div></div>
+    <div class="card stat pink"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-disk" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>DISQUE</h2><div class="v"><b id="s-disk">--</b> %</div></div>
+    <div class="card stat net teal"><h2>RÉSEAU</h2><div class="v"><b id="s-down">--</b> ↓ &nbsp;<b id="s-up2">--</b> ↑</div><svg class="spark" viewBox="0 0 100 20" preserveAspectRatio="none"><path id="spark" d=""/></svg></div>
+  </div>
+
+  <div class="row low">
+    <section class="card panel teal"><h2>TRAMS</h2><div class="body" id="tcl-list"></div></section>
+    <section class="card panel green"><h2>AUJOURD'HUI<span class="end" id="n-count"></span></h2><div class="exam" id="exam"></div><div class="body" id="task-list"></div></section>
+    <section class="card panel pink"><h2>MAILS URGENTS<span class="end" id="m-count"></span></h2><div class="body" id="mail-list"></div></section>
+    <section class="card panel purple claude"><h2>CLAUDE</h2><div class="body spread">
+      <div class="q"><div class="line"><span>Session</span><b class="end" id="q-session">--</b></div><div class="bar"><span id="mq-session"></span></div><small id="qr-session">quota indisponible</small></div>
+      <div class="q"><div class="line"><span>Semaine</span><b class="end" id="q-semaine">--</b></div><div class="bar"><span id="mq-semaine"></span></div><small id="qr-semaine">quota indisponible</small></div>
+    </div></section>
+  </div>
+
+  <div class="row deck" id="deck"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
