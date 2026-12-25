@@ -100,6 +100,7 @@ def link_discord():
     print("""Pour voir ton salon vocal et y jouer des bruitages, Discord demande une application à ton nom (gratuit, 2 minutes).
 
  1. La page de Discord s'ouvre : clique « New Application », donne un nom, valide.
+    Si on te demande un propriétaire (Team), choisis « Personal » : Discord refuse les applications d'une équipe.
  2. Menu « OAuth2 » : dans « Redirects », clique « Add Redirect », écris  http://localhost
     puis le bouton vert « Save Changes » en bas. Recharge la page : l'adresse doit encore y être.
  3. Sur cette même page, copie le « Client ID », puis clique « Reset Secret » et copie le « Client Secret ».
@@ -109,6 +110,9 @@ def link_discord():
     if not (cid.isdigit() and 15 < len(cid) < 25): print("Ce n'est pas un Client ID (une longue suite de chiffres)."); return 1
     value = getpass.getpass("Client Secret (rien ne s'affiche, colle puis Entrée) : ").strip()
     if not value: print("Rien d'enregistré."); return 1
+    import discord_rpc
+    problem = discord_rpc.check(cid, value)
+    if problem: print("\n" + problem + "\nRien d'enregistré."); return 1
     setup(); path = os.path.join(DATA, "config.json")
     with open(path, encoding="utf-8-sig") as f: c = json.load(f)
     c["discord_client_id"] = cid

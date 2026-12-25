@@ -199,7 +199,7 @@
       txt("d-state", !d.open ? "" : (ok ? r.channel : d.voice) ? "en vocal" : "ouvert");
       if (!d.open) { empty("d-body", 'Discord est fermé<br><div class="open btn" role="button" data-cmd="dopen">Ouvrir</div>'); }
       else if (r.status === "auth") { empty("d-body", "Accepte la demande<br>dans Discord sur le PC"); }
-      else if (r.status === "refused") { empty("d-body", r.redirect ? "Ajoute http://localhost<br>dans OAuth2 > Redirects,<br>puis relance iPad Screen" : "Accès refusé par Discord<br>voir le journal sur le PC"); }
+      else if (r.status === "refused") { empty("d-body", r.why === "redirect" ? "Ajoute http://localhost<br>dans OAuth2 > Redirects,<br>puis relance iPad Screen" : r.why === "owner" ? "L'application Discord doit<br>être à ton compte, pas à<br>une équipe (Relier Discord)" : "Accès refusé par Discord<br>voir le journal sur le PC"); }
       else if (ok && r.channel) {
         h = '<div class="chan">' + esc(r.channel) + "</div>";
         for (i = 0; i < r.users.length; i++) {

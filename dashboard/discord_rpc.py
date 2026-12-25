@@ -140,6 +140,21 @@ class Session:
             self.p.send(1, {"cmd": cmd, "args": args, "nonce": str(uuid.uuid4())})      # sans attendre : Discord oublie parfois de répondre
 
 
+def check(client_id, secret):
+    """Avant d'enregistrer : l'identifiant et le secret sont-ils bons, et l'application est-elle à une personne ? "" si tout va bien."""
+    def call(path, form=None, **h):
+        r = urllib.request.Request("https://discord.com/api/v10" + path, urllib.parse.urlencode(form).encode() if form else None, {"User-Agent": "ipad-screen (local, 1.0)", **h})
+        with urllib.request.urlopen(r, timeout=12) as f: return json.load(f)
+    try:
+        t = call("/oauth2/token", {"grant_type": "client_credentials", "scope": "identify", "client_id": client_id, "client_secret": secret})
+        owner = call("/users/@me", Authorization="Bearer " + t["access_token"])["username"]
+    except urllib.error.HTTPError as e: return "Discord refuse cet identifiant ou ce secret (%d)." % e.code if e.code in (400, 401) else ""
+    except OSError: return ""                      # pas de réseau : ne pas bloquer
+    if owner.startswith("team") and owner[4:].isdigit():
+        return "Cette application appartient à une équipe (Team). Discord n'accepte que celles de ton propre compte : crées-en une autre avec « Personal » comme propriétaire."
+    return ""
+
+
 def set_state(**new):
     global state
     if new != state: state = new; _changed()
@@ -167,7 +182,7 @@ def start(client_id, get_secret, service, changed):
                          lambda: keyring.get_password(service, "discord_refresh_token")).run()
             except Closed: set_state(status="closed")
             except Exception as e:
-                print("Discord :", type(e).__name__, e if isinstance(e, (PermissionError, urllib.error.HTTPError)) else ""); set_state(status="refused", redirect="redirect_uri" in str(e))
+                print("Discord :", type(e).__name__, e if isinstance(e, (PermissionError, urllib.error.HTTPError)) else ""); set_state(status="refused", why="redirect" if "redirect_uri" in str(e) else "owner" if "invalid_scope" in str(e) else "")
                 if not keyring.get_password(service, "discord_refresh_token"): return      # jamais autorisé : ne pas redemander en boucle
                 time.sleep(110)
             time.sleep(10)

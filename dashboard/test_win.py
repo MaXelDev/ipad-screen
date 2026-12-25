@@ -105,7 +105,7 @@ class Refused:
     def __init__(self, *a): asked.append(1)
     def run(self): raise PermissionError('Missing "redirect_uri" in request.')
 real = D.Session, D.Pipe; D.Session, D.Pipe = Refused, lambda: None
-before = threading.active_count(); D.start("1", None, "s", lambda: None); until(lambda: D.state == {"status": "refused", "redirect": True})
+before = threading.active_count(); D.start("1", None, "s", lambda: None); until(lambda: D.state == {"status": "refused", "why": "redirect"})
 until(lambda: threading.active_count() <= before); assert asked == [1]; D.Session, D.Pipe = real
 
 # bruitages : sur Discord en vocal, sinon sur le PC ; fichiers perso listés
