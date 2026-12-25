@@ -82,7 +82,8 @@ class Session:
             except urllib.error.HTTPError: pass            # autorisation retirée ou périmée : redemander
         if not tok:
             set_state(status="auth")
-            code = self.ask("AUTHORIZE", {"client_id": self.cid, "scopes": SCOPES}, timeout=120)["code"]
+            # sans response_type, Discord réclame un redirect_uri… qu'il refuse par ce chemin
+            code = self.ask("AUTHORIZE", {"client_id": self.cid, "scopes": SCOPES, "response_type": "code"}, timeout=120)["code"]
             tok = self.token(grant_type="authorization_code", code=code, redirect_uri=REDIRECT)
         self.ask("AUTHENTICATE", {"access_token": tok})
         self.settings(self.ask("GET_VOICE_SETTINGS"))
@@ -166,6 +167,6 @@ def start(client_id, get_secret, service, changed):
                          lambda: keyring.get_password(service, "discord_refresh_token")).run()
             except Closed: set_state(status="closed")
             except Exception as e:
-                print("Discord :", type(e).__name__, e if isinstance(e, PermissionError) else ""); set_state(status="refused"); time.sleep(110)
+                print("Discord :", type(e).__name__, e if isinstance(e, (PermissionError, urllib.error.HTTPError)) else ""); set_state(status="refused"); time.sleep(110)
             time.sleep(10)
     set_state(status="closed"); threading.Thread(target=loop, daemon=True).start()

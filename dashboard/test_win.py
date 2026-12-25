@@ -73,7 +73,7 @@ def fake_discord():
             op, n = struct.unpack("<II", buf[:8]); m = J.loads(buf[8:8 + n]); buf = buf[8 + n:]
             if op == 0: say({"cmd": "DISPATCH", "evt": "READY"}); continue
             calls.append(m["cmd"]); d = {}
-            if m["cmd"] == "AUTHORIZE": d = {"code": "c"}
+            if m["cmd"] == "AUTHORIZE": assert m["args"]["response_type"] == "code" and "redirect_uri" not in m["args"]; d = {"code": "c"}
             if m["cmd"] == "GET_SELECTED_VOICE_CHANNEL": d = {"id": "7", "name": "Mine", "voice_states": [person("1", "Léa"), person("2", "Tom", True)]}
             if m["cmd"] == "SET_VOICE_SETTINGS":
                 if "deaf" in m["args"]: _winapi.CloseHandle(h); return      # Discord se ferme
