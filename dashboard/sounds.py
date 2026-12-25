@@ -1,7 +1,7 @@
 """Bruitages (Windows). En vocal et avec Discord relié : passe par le soundboard de Discord, tout le salon entend.
 Sinon : joué sur ce PC seulement. Les sons par défaut de Discord sont pris sur son serveur au premier usage, jamais fournis ici.
 Tes sons : fichiers .mp3 ou .wav dans %APPDATA%\\ipad-screen\\sons."""
-import ctypes, os, queue, re, threading, urllib.request
+import ctypes, os, pathlib, queue, re, threading, urllib.request
 import discord_rpc, win
 
 FOLDER = os.path.join(win.DATA, "sons")
@@ -48,15 +48,32 @@ def _mci(cmd):
     return out.value
 
 
+def _modern(p, volume=1):
+    """Lecteur moderne de Windows, pour l'Ogg : le format des sons de serveurs Discord, inconnu de MCI."""
+    from winrt.windows.foundation import Uri
+    from winrt.windows.media.core import MediaSource
+    from winrt.windows.media.playback import MediaPlayer
+    m = MediaPlayer(); m.command_manager.is_enabled = False        # sinon le bruitage prendrait la place de la musique sur l'iPad
+    m.volume = volume; m.source = MediaSource.create_from_uri(Uri(pathlib.Path(p).as_uri())); m.play()
+    return m
+
+
+def _ogg(p):
+    with open(p, "rb") as f: return f.read(4) == b"OggS"
+
+
 def _player():
     """MCI veut que tout se passe dans le même fil. Un nouveau son remplace le précédent."""
+    modern = None
     while True:
         p = _play.get()
         try:
             try: _mci("close bruit")
             except OSError: pass
+            if modern: modern.close(); modern = None
+            if _ogg(p): modern = _modern(p); continue
             _mci('open "%s" type mpegvideo alias bruit' % p); _mci("play bruit")
-        except OSError as e: print("bruitage :", e)
+        except Exception as e: print("bruitage :", type(e).__name__, e)
 
 
 def play(aid):
