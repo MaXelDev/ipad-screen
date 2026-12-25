@@ -168,7 +168,7 @@ h2 { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--c); }
 .play { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 20px 18px; } .v-play .play { display: block; -webkit-animation: enter .8s; animation: enter .8s; }
 @-webkit-keyframes enter { from { opacity: 0; -webkit-transform: translate3d(0, 24px, 0); } } @keyframes enter { from { opacity: 0; transform: translate3d(0, 24px, 0); } }
 .glogo { width: 64px; height: 64px; margin-right: 16px; background: center/contain no-repeat; -webkit-flex: none; flex: none; } .gi { -webkit-flex: 1; flex: 1; min-width: 0; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
-.gi img { max-width: 250px; max-height: 96px; margin-bottom: 8px; } .gi b { font-size: 34px; line-height: 40px; } .gi span { font-size: 15px; line-height: 20px; }
+.gi img { max-width: 250px; max-height: 96px; margin-bottom: 8px; } .gi { margin-right: 180px; } .gi b { font-size: 34px; line-height: 40px; } .gi b.long { font-size: 27px; line-height: 31px; white-space: normal; } .gi span { font-size: 15px; line-height: 20px; }
 .wait .gi span { -webkit-animation: blink 1.4s ease-in-out infinite alternate; animation: blink 1.4s ease-in-out infinite alternate; } @-webkit-keyframes blink { to { opacity: .35; } } @keyframes blink { to { opacity: .35; } }
 .graph { position: absolute; right: 20px; bottom: 18px; width: 170px; height: 56px; } .graph path { fill: none; stroke: var(--c); stroke-width: 2; vector-effect: non-scaling-stroke; } .wait .graph { display: none; }
 .v-play h2, .v-play .tab { text-shadow: 0 1px 4px rgba(0,0,0,.8); } .v-play #g-time { font-size: 20px; color: var(--tx); }

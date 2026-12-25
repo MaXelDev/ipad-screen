@@ -108,7 +108,7 @@ Au premier lancement, les cartes facultatives indiquent « Non configuré » :
 ## Mode gaming (Windows)
 Actif par défaut (`"mode": "gaming"` dans `config.json`). Mets `"mode": null` pour retrouver trams, tâches et mails.
 
-- **Mes jeux** : Steam, Minecraft (SKlauncher, Minecraft Launcher, Prism) et Roblox sont trouvés tout seuls, le dernier joué d'abord. Touche une pochette pour lancer. Pour en ajouter :
+- **Mes jeux** : Steam, Minecraft (SKlauncher, Minecraft Launcher, Prism, et [Horizon](https://playhorizon.dev), la version en Rust) et Roblox sont trouvés tout seuls, le dernier joué d'abord. Touche une pochette pour lancer. Pour en ajouter :
 ```json
 "games": [{"name": "Mon jeu", "cmd": "@open D:\\Jeux\\MonJeu\\jeu.exe", "exe": "jeu.exe", "cover": "D:\\Jeux\\MonJeu\\pochette.jpg"}],
 "games_folders": ["D:\\Jeux"]

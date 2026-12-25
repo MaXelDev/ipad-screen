@@ -133,6 +133,9 @@ settings({"statusLine": {"command": "autre"}}); U.install("x"); U.install("x", F
 # lancement : tuile touchée ou SKlauncher ouvert, puis vrai jeu
 full["game-minecraft"] = {"label": "Minecraft", "exe": ""}
 assert games.starting([("SKlauncher", "Chrome_WidgetWin_1", r"C:\x\sklauncher.exe", 1)], full) == ("game-minecraft", "SKlauncher est ouvert") and games.starting([], full) is None
+full["game-minecraft-rust"] = {"label": "Minecraft Rust", "exe": ""}
+assert games.starting([("Horizon Launcher", "x", r"C:\x\horizon-launcher.exe", 1)], full) == ("game-minecraft-rust", "Horizon est ouvert")
+assert games.detect([("Horizon", "x", r"C:\x\horizon-client.exe", 9)], 0, full)[:2] == ("game-minecraft-rust", "Minecraft Rust")
 games.tapped("game-perso"); assert games.starting([], full) == ("game-perso", "Lancement…")
 import art; assert art.plain("Cities: Skylines") == art.plain("Cities Skylines")
 # dossier de jeux perso

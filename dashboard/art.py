@@ -69,6 +69,6 @@ def find(slug, name, appid=None, launcher=""):
     if slug not in _asked and (old or not out["fond"]):       # SKlauncher change de fond selon la saison
         _asked.add(slug)
         if launcher == "SKlauncher": threading.Thread(target=_sklauncher, args=(slug,), daemon=True).start()
-        elif slug not in ("minecraft", "roblox") and providers.CFG.get("online_images", True):
+        elif slug not in ("minecraft", "minecraft-rust", "roblox") and providers.CFG.get("online_images", True):
             threading.Thread(target=_download, args=(slug, name, appid), daemon=True).start()
     return out

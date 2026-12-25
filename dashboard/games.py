@@ -6,7 +6,7 @@ import psutil
 import art, providers, win
 
 HISTORY = os.path.join(win.DATA, "games.json")            # {id: date de la dernière partie}
-KNOWN = (("minecraft", "Minecraft", ("SKlauncher", "Minecraft Launcher", "Prism Launcher")), ("roblox", "Roblox", ("Roblox Player",)))
+KNOWN = (("minecraft", "Minecraft", ("SKlauncher", "Minecraft Launcher", "Prism Launcher")), ("minecraft-rust", "Minecraft Rust", ("Horizon Launcher",)), ("roblox", "Roblox", ("Roblox Player",)))
 FOLDERS = re.compile(r"\\(?:steamapps\\common|XboxGames|Epic Games|Ubisoft Game Launcher\\games|Riot Games|GOG Galaxy\\Games|EA Games)\\([^\\]+)\\", re.I)
 NOT_GAMES = {"launcher", "riot client", "steamworks shared", "directxredist"}
 ACTIONS = {}                                              # id -> commande, complétée par la liste des jeux
@@ -180,6 +180,7 @@ def detect(wins, steam_id, full):
         if (base in ("java.exe", "javaw.exe") and cls in ("GLFW30", "LWJGL")) or base == "minecraft.windows.exe":
             m = re.match(r"Minecraft\S*\s*(.*)", title)
             return "game-minecraft", "Minecraft", (m.group(1) if m else title).replace("Singleplayer", "Solo").replace("Multiplayer", "Multijoueur"), t0
+        if base == "horizon-client.exe": return "game-minecraft-rust", "Minecraft Rust", "", t0
         if base == "robloxplayerbeta.exe": return "game-roblox", "Roblox", "", t0
     if steam_id:
         i = "game-steam-%d" % steam_id
@@ -190,10 +191,13 @@ def detect(wins, steam_id, full):
     return None
 
 
+LAUNCHERS = {"sklauncher.exe": ("game-minecraft", "SKlauncher"), "horizon-launcher.exe": ("game-minecraft-rust", "Horizon")}
 def starting(wins, full):
     """Jeu pas encore ouvert : on vient de toucher sa tuile, ou son lanceur est à l'écran."""
     if _now["tap"] and time.monotonic() - _now["tap"][1] < 40 and _now["tap"][0] in full: return _now["tap"][0], "Lancement…"
-    if "game-minecraft" in full and any(os.path.basename(e).lower() == "sklauncher.exe" for _, _, e, _ in wins): return "game-minecraft", "SKlauncher est ouvert"
+    for _, _, exe, _ in wins:
+        i, name = LAUNCHERS.get(os.path.basename(exe).lower(), ("", ""))
+        if i in full: return i, name + " est ouvert"
     return None
 
 

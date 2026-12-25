@@ -191,7 +191,7 @@
       $("g-hero").style.backgroundImage = g.hero ? "url(" + g.hero + ")" : "";
       if (!g.id) { return; }
       $("g-title").style.display = g.title ? "block" : "none"; if (g.title) { $("g-title").src = g.title; }
-      txt("g-name", g.title ? "" : g.name); txt("g-detail", g.detail);
+      txt("g-name", g.title ? "" : g.name); $("g-name").className = g.name.length > 11 ? "long" : ""; txt("g-detail", g.detail);
       $("g-logo").style.display = g.logo ? "block" : "none"; $("g-logo").style.backgroundImage = g.logo ? "url(" + g.logo + ")" : "";
     },
     discord: function (d) {
