@@ -183,6 +183,6 @@ h2 { font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--c); }
 /* --- Onglets du cadran des jeux, bruitages --- */
 .game .tab { padding: 14px 16px 12px 0; margin: -14px 0 -12px; color: var(--mut); } .v-play .t-play, .v-list .t-list, .v-snd .t-snd { color: var(--c); }
 .vlist { height: 200px; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-content: flex-start; align-content: flex-start; margin-right: -12px; overflow-y: auto; -webkit-overflow-scrolling: touch; } .vlist::-webkit-scrollbar { display: none; }
-.vx { width: 152px; height: 92px; margin: 0 11px 11px 0; padding: 16px 8px 0; border-radius: 14px; border: 1px solid var(--line); background: var(--pill); text-align: center; font-size: 14px; font-weight: 600; } .vx span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vx { width: 111px; height: 92px; margin: 0 11px 11px 0; padding: 16px 5px 0; border-radius: 14px; border: 1px solid var(--line); background: var(--pill); text-align: center; font-size: 14px; font-weight: 600; } .vx span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vx svg { width: 34px; height: 34px; margin: 0 auto 8px; color: var(--teal); }
 .note { padding-top: 12px; font-size: 12px; color: var(--mut); }
