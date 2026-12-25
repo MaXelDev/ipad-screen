@@ -71,6 +71,7 @@ def net_iface():
     return "n/d"
 
 def stats():
+    if providers.WIN: return providers.win.stats()
     cu, ct, cp = read_mem()
     down, up = net_rate(net_iface())   # un seul appel : le 2e mesurait sur ~0 s et donnait 0
     return {"cpu": read_cpu(), "load": open("/proc/loadavg").read().split()[0],

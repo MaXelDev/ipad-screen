@@ -3,12 +3,16 @@
 PC -> iPad : données du dashboard, envoyées seulement quand elles changent, + {"ack":"<id>"} après un appui.
 iPad -> PC : appuis {"cmd":"<id>"} -> commande de la LISTE BLANCHE buttons.json (jamais arbitraire) ;
              {"cmd":"refresh"} -> tout renvoyer (page rechargée).
-Le PC est client TCP (via iproxy) ; l'app écoute."""
+Le PC est client TCP (via iproxy, ou usbmux.py sous Windows) ; l'app écoute."""
 import base64, colorsys, glob, io, json, os, re, signal, socket, subprocess, sys, threading, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build_embedded, cube, providers, server  # server.stats() lit /proc ; providers pour le reste
+WIN = providers.WIN
+GAMING = WIN and providers.CFG.get("mode") == "gaming"
+if WIN: import usbmux, win
+if GAMING: import discord_rpc, games, voice
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 5902
 BUTTONS = providers.load("buttons")
@@ -19,6 +23,9 @@ SCREEN = "exec python3 '%s' >>\"$HOME/.cache/ipadscreen.log\" 2>&1" % os.path.jo
 def icon_uri(name):
     """Logo d'app : chemin d'une image, ou nom d'icône installée (ex. firefox) -> data-URI PNG 72 px."""
     if not name: return ""
+    if WIN:
+        try: return "data:image/png;base64," + base64.b64encode(win.icon_png(name)).decode()
+        except Exception as e: print("icône illisible :", name, type(e).__name__); return ""
     path = os.path.expanduser(name)
     if not os.path.isabs(path):
         dirs = ("~/.local/share/icons", "~/.local/share/flatpak/exports/share/icons",
@@ -39,6 +46,9 @@ def icon_uri(name):
 # ce que voit l'iPad : jamais les commandes. Logo pour une app, nom de pictogramme (app.js) pour une commande.
 MENU = [{"id": b["id"], "label": b["label"], "kind": b["kind"],
          "icon": icon_uri(b.get("icon")) if b["kind"] == "app" else b.get("icon", "")} for b in BUTTONS]
+for m, b in zip(MENU, BUTTONS):
+    if b["cmd"] == "@mic": m["mic"] = True               # tuile rouge quand le micro est coupé
+if not WIN: MENU.append({"id": "screen", "label": "2e écran", "kind": "cmd", "icon": "screen"})     # 2e écran : GNOME seulement
 
 
 def page_update():
@@ -58,6 +68,7 @@ def _run(*cmd):
 
 
 def now_playing():
+    if WIN: return win.now_playing()
     f = _run("playerctl", "metadata", "--format", "\x1f".join(
         ["{{status}}", "{{playerName}}", "{{title}}", "{{artist}}", "{{position}}", "{{mpris:length}}", "{{mpris:artUrl}}"]
     )).split("\x1f")
@@ -69,6 +80,7 @@ def now_playing():
 
 
 def volume():
+    if WIN: return win.volume()
     out = _run("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@")
     m = re.search(r"([\d.]+)", out)
     return {"pct": round(float(m.group(1)) * 100), "muted": "MUTED" in out} if m else None
@@ -87,14 +99,16 @@ def accent(im):
 _art = {"key": None, "val": None}
 def artwork(np):
     """Pochette en vignette + couleur dominante. Recalculée seulement au changement de morceau."""
-    key = (np["art_url"], np["title"]) if np and np["art_url"].startswith(("file://", "http://", "https://")) else None
+    key = (np["art_url"], np["title"]) if np and np["art_url"].startswith(("file://", "http://", "https://", "win:")) else None
     if key != _art["key"]:
         _art.update(key=key, val=None)
         if key:
             try:
                 from PIL import Image
-                with urllib.request.urlopen(key[0], timeout=4) as r:
-                    im = Image.open(io.BytesIO(r.read(8000000))).convert("RGB")
+                if key[0].startswith("win:"): data = win.thumb(key[0])
+                else:
+                    with urllib.request.urlopen(key[0], timeout=4) as r: data = r.read(8000000)
+                im = Image.open(io.BytesIO(data)).convert("RGB")
                 box = im.convert("L").point(lambda v: 255 * (v > 28)).getbbox()   # bandes noires des vidéos
                 if box and box[2] - box[0] > im.width // 2 and box[3] - box[1] > im.height // 2: im = im.crop(box)
                 w, h = im.size; c = min(w, h)
@@ -107,9 +121,20 @@ def artwork(np):
     return _art["val"]
 
 
+def discord():
+    d = games.discord()
+    if d["open"]: d["rpc"] = discord_rpc.state
+    return d
+
+
+FAST = [("stats", server.stats), ("now_playing", now_playing), ("volume", volume), ("cube", cube.state)]
+if any("mic" in m for m in MENU): FAST.append(("mic", win.mic))
+if GAMING: FAST += [("playing", games.playing), ("games", games.library), ("discord", discord), ("voice", lambda: voice.state)]
+
+
 def fast():
     out = {}
-    for k, fn in (("stats", server.stats), ("now_playing", now_playing), ("volume", volume), ("cube", cube.state)):
+    for k, fn in FAST:
         try:
             out[k] = fn()
         except Exception as e:
@@ -123,6 +148,7 @@ def fast():
 # providers.cached() décide quand interroger vraiment le réseau : on peut demander souvent.
 SLOW = {"weather": providers.weather, "transport": providers.transport, "notion": providers.notion,
         "mail": providers.mail, "quota": providers.quota}
+if GAMING: SLOW = {"weather": providers.weather, "quota": providers.quota, "ping": win.ping}
 
 
 try: SPRITE = cube.sprite()
@@ -152,20 +178,22 @@ class Link:
 
     def hello(self):
         self.raw(PAGE)
-        self.send({"buttons": MENU, "cube_sprite": SPRITE})
+        self.send({"buttons": MENU, "cube_sprite": SPRITE, "mode": "gaming" if GAMING else "", "voices": voice.MENU if GAMING else []})
 
     def handle(self, aid):
         if aid == "refresh":
             with self.lock: self.sent.clear()
             self.hello(); self.wake.set(); return
-        cmd = SCREEN if aid == "screen" else ACTIONS.get(aid)   # l'app passe en 2e écran : lancer l'émetteur
+        cmd = SCREEN if aid == "screen" and not WIN else ACTIONS.get(aid) or (GAMING and (games.ACTIONS.get(aid) or games.ACTIONS_DISCORD.get(aid) or voice.ACTIONS.get(aid)))   # l'app passe en 2e écran : lancer l'émetteur
         if not cmd:
             print("appui ignoré (inconnu)"); return
         print("appui ->", aid)
         try:
-            subprocess.Popen(cmd, shell=True, start_new_session=True, stdin=subprocess.DEVNULL,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except OSError as e:
+            if WIN:
+                if not win.run(cmd): return
+            else: subprocess.Popen(cmd, shell=True, start_new_session=True, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception as e:
             print("échec lancement", aid, ":", e); return
         self.send({"ack": aid}, force=True)
         threading.Timer(0.25, self.wake.set).start()   # le lecteur/volume a changé : rafraîchir tout de suite
@@ -210,16 +238,22 @@ def shot(*_):
 
 def main():
     sys.stdout.reconfigure(line_buffering=True)
-    signal.signal(signal.SIGUSR1, shot)
+    if not WIN: signal.signal(signal.SIGUSR1, shot)
+    if GAMING and providers.CFG.get("discord_client_id"):
+        discord_rpc.start(providers.CFG["discord_client_id"], lambda: providers.secret("discord_client_secret"), providers.CFG["secrets_service"],
+                          lambda: LINKS and LINKS[0].wake.set())
+    if GAMING: voice.start(lambda: LINKS and LINKS[0].wake.set())
+    why = None
     while True:
         try:
-            s = socket.create_connection(("127.0.0.1", PORT), timeout=10)
+            s = usbmux.connect(PORT) if WIN else socket.create_connection(("127.0.0.1", PORT), timeout=10)
             s.settimeout(None)          # sinon recv() expire à 10 s et le lecteur meurt
             with s:
                 LINKS[:] = [Link(s)]
                 if LINKS[0].run(): print("app déconnectée, nouvelle tentative…")
-        except OSError:
-            pass
+            why = None
+        except OSError as e:
+            if WIN and str(e) != why: why = str(e); print("en attente :", why)
         time.sleep(2)
 
 

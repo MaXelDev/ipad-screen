@@ -4,10 +4,16 @@ Réglages : config.json (sinon config.example.json). Secrets : trousseau (secret
 import json, os, time, base64, subprocess, urllib.request, urllib.parse, imaplib, email, datetime, re
 
 
+WIN = os.name == "nt"
+if WIN: import win
+
+
 def load(name):
-    """name.json (réglages perso, hors git), sinon name.example.json."""
-    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
-    with open(p + ".json" if os.path.exists(p + ".json") else p + ".example.json") as f:
+    """name.json (réglages perso, hors git ; sous Windows dans %APPDATA%\\ipad-screen), sinon l'exemple."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    files = [os.path.join(here, name + ".json"), os.path.join(here, name + ".example.json")]
+    if WIN: files = [os.path.join(win.DATA, name + ".json"), os.path.join(here, name + ".windows.example.json")]
+    with open(next(f for f in files if os.path.exists(f)), encoding="utf-8-sig") as f:
         return json.load(f)
 
 
@@ -30,6 +36,10 @@ def cached(key, ttl, fn, retry=30, stale=None):
     return v
 
 def secret(k):
+    if WIN:
+        s = win.secret(CFG["secrets_service"], k)
+        if not s: raise RuntimeError("secret manquant: " + k)
+        return s
     out = subprocess.run(["secret-tool", "lookup", "service", CFG["secrets_service"], "key", k],
                          capture_output=True, timeout=8)
     s = out.stdout.decode().strip()
@@ -201,7 +211,7 @@ def quota():
     if not CFG.get("quota_cmd"): return OFF
     def f():
         out = subprocess.run(CFG["quota_cmd"],
-                             capture_output=True, timeout=15).stdout.decode()
+                             capture_output=True, timeout=15, creationflags=win.HIDDEN if WIN else 0).stdout.decode()
         res = {}
         for line in out.splitlines():
             m = re.search(r"(session|semaine)\s*:\s*(\d+)\s*%\s*utilis", line)

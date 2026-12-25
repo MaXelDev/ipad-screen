@@ -1,0 +1,80 @@
+﻿; Compilé par build_installer.py. Pour l'utilisateur seulement : aucun droit administrateur.
+[Setup]
+AppId=iPadScreen
+AppName=iPad Screen
+AppVersion={#Version}
+AppVerName=iPad Screen {#Version}
+AppPublisher=MaXelDev
+AppPublisherURL=https://github.com/MaXelDev/ipad-screen
+DefaultDirName={localappdata}\ipad-screen
+DisableDirPage=yes
+DefaultGroupName=iPad Screen
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.17763
+OutputBaseFilename=iPadScreen-Setup-{#Version}
+SetupIconFile={#App}\icon.ico
+UninstallDisplayIcon={app}\icon.ico
+WizardStyle=modern
+Compression=lzma2/max
+SolidCompression=yes
+CloseApplications=no
+
+[Languages]
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+
+[Tasks]
+Name: "auto"; Description: "Lancer le dashboard au démarrage de Windows"; Flags: unchecked
+
+[InstallDelete]
+; Fichiers de la version précédente. Les réglages sont ailleurs, dans %APPDATA%\ipad-screen.
+Type: filesandordirs; Name: "{app}\dashboard"
+Type: filesandordirs; Name: "{app}\app"
+Type: filesandordirs; Name: "{app}\runtime"
+
+[Files]
+Source: "{#App}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+
+[Icons]
+Name: "{group}\iPad Screen"; Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"""; IconFilename: "{app}\icon.ico"
+Name: "{group}\iPad Screen - Arrêter"; Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"" --stop"; IconFilename: "{app}\icon.ico"
+Name: "{group}\iPad Screen - Réglages"; Filename: "{userappdata}\ipad-screen"
+Name: "{group}\iPad Screen - Installer l'app sur l'iPad"; Filename: "{app}\runtime\python.exe"; Parameters: """{app}\ipad_screen.py"" --install-app"; IconFilename: "{app}\icon.ico"
+
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "iPad Screen"; ValueData: """{app}\runtime\pythonw.exe"" ""{app}\ipad_screen.py"" --auto"; Tasks: auto; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "iPad Screen"; Tasks: not auto; Flags: deletevalue uninsdeletevalue
+
+[Run]
+Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"" --setup"; Flags: runhidden
+Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"""; Description: "Lancer iPad Screen"; Flags: postinstall nowait skipifsilent
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}"
+
+[Code]
+function StopApp: Boolean;
+var
+  Code: Integer;
+begin
+  Result := True;
+  if FileExists(ExpandConstant('{app}\ipad_screen.py')) then
+    Result := Exec(ExpandConstant('{app}\runtime\pythonw.exe'), ExpandConstant('"{app}\ipad_screen.py" --stop'), '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+  Sleep(300);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if not StopApp then
+    Result := 'iPad Screen ne se ferme pas. Arrête-le depuis le menu Démarrer, puis recommence.';
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  Result := StopApp;
+  if not Result then
+    SuppressibleMsgBox('iPad Screen ne se ferme pas. Arrête-le depuis le menu Démarrer, puis recommence.', mbError, MB_OK, IDOK);
+end;

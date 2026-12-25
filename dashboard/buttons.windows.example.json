@@ -1,0 +1,15 @@
+[
+  {"id": "files", "label": "Fichiers", "kind": "app", "icon": "C:\\Windows\\explorer.exe", "cmd": "explorer"},
+  {"id": "calc", "label": "Calculatrice", "kind": "app", "icon": "Calculatrice", "cmd": "@app Calculatrice"},
+  {"id": "notes", "label": "Bloc-notes", "kind": "app", "icon": "Bloc-notes", "cmd": "notepad"},
+  {"id": "music", "label": "Musique", "kind": "cmd", "icon": "music", "cmd": "@open https://music.youtube.com"},
+  {"id": "shot", "label": "Capture", "kind": "cmd", "icon": "camera", "cmd": "@keys win+alt+printscreen"},
+  {"id": "mic", "label": "Micro", "kind": "cmd", "icon": "mic", "cmd": "@mic"},
+  {"id": "lock", "label": "Verrouiller", "kind": "cmd", "icon": "lock", "cmd": "@lock"},
+  {"id": "mprev", "label": "Préc", "kind": "media", "cmd": "@media prev"},
+  {"id": "mplay", "label": "Play/Pause", "kind": "media", "cmd": "@media play"},
+  {"id": "mnext", "label": "Suiv", "kind": "media", "cmd": "@media next"},
+  {"id": "vdown", "label": "Vol-", "kind": "media", "cmd": "@volume -5"},
+  {"id": "vmute", "label": "Muet", "kind": "media", "cmd": "@volume mute"},
+  {"id": "vup", "label": "Vol+", "kind": "media", "cmd": "@volume +5"}
+]

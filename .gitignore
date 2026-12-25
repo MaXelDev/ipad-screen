@@ -8,3 +8,7 @@ tools/shsh/
 .theos/
 __pycache__/
 app/iPadScreen/Resources/dashboard.html
+# version Windows
+windows/.venv/
+windows/build/
+dist/

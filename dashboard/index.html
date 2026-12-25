@@ -42,15 +42,33 @@
   <div class="row stats">
     <div class="card stat cyan"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-cpu" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>CPU</h2><div class="v"><b id="s-cpu">--</b> %</div></div>
     <div class="card stat purple"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-ram" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>RAM</h2><div class="v"><b id="s-ram">--</b> %</div></div>
-    <div class="card stat amber"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-temp" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>TEMP</h2><div class="v"><b id="s-temp">--</b> °C</div></div>
-    <div class="card stat pink"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-disk" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>DISQUE</h2><div class="v"><b id="s-disk">--</b> %</div></div>
-    <div class="card stat net teal"><h2>RÉSEAU</h2><div class="v"><b id="s-down">--</b> ↓ &nbsp;<b id="s-up2">--</b> ↑</div><svg class="spark" viewBox="0 0 100 20" preserveAspectRatio="none"><path id="spark" d=""/></svg></div>
+    <div class="card stat amber" id="c-temp"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-temp" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>TEMP</h2><div class="v"><b id="s-temp">--</b> °C</div></div>
+    <div class="card stat green gm" id="c-gpu"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-gpu" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>GPU</h2><div class="v"><b id="s-gpu">--</b> %</div></div>
+    <div class="card stat pink wk"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-disk" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>DISQUE</h2><div class="v"><b id="s-disk">--</b> %</div></div>
+    <div class="card stat net teal"><h2>RÉSEAU<span class="ping" id="s-ping"></span></h2><div class="v"><b id="s-down">--</b> ↓ &nbsp;<b id="s-up2">--</b> ↑</div><svg class="spark" viewBox="0 0 100 20" preserveAspectRatio="none"><path id="spark" d=""/></svg></div>
   </div>
 
   <div class="row low">
-    <section class="card panel teal"><h2>TRAMS</h2><div class="body" id="tcl-list"></div></section>
-    <section class="card panel green"><h2>AUJOURD'HUI<span class="end" id="n-count"></span></h2><div class="exam" id="exam"></div><div class="body" id="task-list"></div></section>
-    <section class="card panel pink"><h2>MAILS URGENTS<span class="end" id="m-count"></span></h2><div class="body" id="mail-list"></div></section>
+    <section class="card panel teal wk"><h2>TRAMS</h2><div class="body" id="tcl-list"></div></section>
+    <section class="card panel green wk"><h2>AUJOURD'HUI<span class="end" id="n-count"></span></h2><div class="exam" id="exam"></div><div class="body" id="task-list"></div></section>
+    <section class="card panel pink wk"><h2>MAILS URGENTS<span class="end" id="m-count"></span></h2><div class="body" id="mail-list"></div></section>
+    <section class="card panel teal game gm" id="game">
+      <div class="hero" id="g-hero"></div>
+      <h2><span class="tab" role="button" data-cmd="tab-games" id="g-h">MES JEUX</span><span class="tab" role="button" data-cmd="tab-voice" id="g-v">VOIX</span><span class="end" id="g-time"></span></h2>
+      <div class="covers" id="g-list"></div>
+      <div class="voices"><div class="vlist" id="v-list"></div>
+        <div class="line"><div class="vtest btn" role="button" data-cmd="v-test" id="v-test">M'écouter</div><small id="v-note"></small></div></div>
+      <div class="play">
+        <div class="line"><div class="cover" id="g-cover"></div><div class="gi"><b id="g-name"></b><span id="g-detail"></span>
+          <div class="line leg"><i class="cyan"></i>CPU<i class="green"></i>GPU<i class="amber"></i>TEMP</div>
+          <svg class="graph" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="lim" d="M0 50H100"/><path class="cyan" id="h-cpu" d=""/><path class="green" id="h-gpu" d=""/><path class="amber" id="h-temp" d=""/></svg>
+          <small>5 dernières minutes</small></div></div>
+      </div>
+    </section>
+    <section class="card panel indigo discord gm" id="discord"><h2>DISCORD<span class="end" id="d-state"></span></h2>
+      <div class="body" id="d-body"></div>
+      <div class="line dctl" id="d-ctl"></div>
+    </section>
     <section class="card panel purple claude" id="claude"><h2>CLAUDE</h2><div class="body spread">
       <div class="cube" id="cube"><div class="line"><div class="cb"><div id="cb"></div></div><div class="ci"><b id="c-name"></b><span id="c-label"></span><small id="c-sub"></small></div></div><div id="c-more"></div></div>
       <div class="q"><div class="line"><span>Session</span><b class="end" id="q-session">--</b></div><div class="bar"><span id="mq-session"></span></div><small id="qr-session">quota indisponible</small></div>

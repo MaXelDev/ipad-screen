@@ -14,10 +14,14 @@
     folder: '<path d="M3 6h6l2 2h10v11H3z"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>',
     play: '<path d="M7 4.5v15l12-7.5z"/>',
+    gamepad: '<path d="M7 8h10a4.5 4.5 0 0 1 4.4 5.3l-.6 3a2.3 2.3 0 0 1-4 1.1L15 15.5H9l-1.8 1.9a2.3 2.3 0 0 1-4-1.1l-.6-3A4.5 4.5 0 0 1 7 8zM8 10.5v3M6.5 12h3M16 11h.01M17.5 13h.01"/>',
+    mic: '<path d="M12 4a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-5 0v-5A2.5 2.5 0 0 1 12 4zM6 11.5a6 6 0 0 0 12 0M12 17.5V21"/>',
+    camera: '<path d="M3 8h4l2-2.5h6L17 8h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>',
+    record: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/>',
     screen: '<path d="M3 5h18v11H3zM8 20h8M12 16v4"/>'
   };
   var spr = null, cubeTimer = 0, cubeStep = 0, mood = "";
-  var zen = false, away = null, snooze = 0, shown = -1, born = new Date(), lastData = 0, track = null, trackAt = 0, net = [], pending = {};
+  var zen = false, away = null, snooze = 0, shown = -1, born = new Date(), lastData = 0, track = null, trackAt = 0, net = [], hist = { cpu: [], gpu: [], temp: [] }, pending = {};
 
   function $(id) { return document.getElementById(id); }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
@@ -28,6 +32,7 @@
   var VOID = {   // icône des cartes vides
     "tcl-list": '<rect x="6" y="4" width="12" height="13" rx="2.5"/><path d="M6 11h12M9.5 14h.01M14.5 14h.01M9 17l-2 3M15 17l2 3M10 4l2-2 2 2"/>',
     "task-list": '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/>',
+    "d-body": '<path d="M5 13v-1a7 7 0 0 1 14 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/>',
     "mail-list": '<path d="M3 6h18v13H3zM3 7l9 7 9-7"/>'
   };
   function empty(id, s) { $(id).innerHTML = '<div class="empty"><svg viewBox="0 0 24 24"><g class="st">' + VOID[id] + "</g></svg>" + s + "</div>"; }
@@ -58,6 +63,9 @@
       txt("s-ram", Math.round(s.ram_pct)); ring("m-ram", s.ram_pct);
       txt("s-disk", Math.round(s.disk_pct)); ring("m-disk", s.disk_pct);
       txt("s-temp", s.temp_c == null ? "--" : Math.round(s.temp_c)); ring("m-temp", s.temp_c || 0);
+      heat("c-temp", s.temp_c >= 90);
+      if (s.gpu_pct != null) { txt("s-gpu", Math.round(s.gpu_pct)); ring("m-gpu", s.gpu_pct); }
+      curve("cpu", s.cpu); curve("gpu", s.gpu_pct || 0); curve("temp", s.temp_c || 0);
       txt("s-down", rate(s.net_down_kbs)); txt("s-up2", rate(s.net_up_kbs));
       net.push(s.net_down_kbs + s.net_up_kbs); if (net.length > 60) { net.shift(); }
       var max = Math.max.apply(null, net.concat(50)), n = net.length, d = "M100 20", i;
@@ -131,10 +139,9 @@
         b = list[i];
         if (b.kind === "app") { h += '<div class="card tile app btn" role="button" aria-label="' + esc(b.label) + '" data-cmd="' + esc(b.id) + '">' + (b.icon ? '<span class="ico" style="background-image:url(' + esc(b.icon) + ')"></span>' : esc(b.label)) + "</div>"; }
       }
-      list = list.concat({ id: "screen", label: "2e écran", kind: "cmd", icon: "screen" });
       for (i = 0; i < list.length; i++) {
         b = list[i];
-        if (b.kind === "cmd") { h += '<div class="card tile btn" role="button" data-cmd="' + esc(b.id) + '"><svg viewBox="0 0 24 24"><g class="st">' + (ICON[b.icon] || '<circle cx="12" cy="12" r="6"/>') + "</g></svg>" + esc(b.label) + "</div>"; }
+        if (b.kind === "cmd") { h += '<div class="card tile btn"' + (b.mic ? ' id="mic"' : "") + ' role="button" data-cmd="' + esc(b.id) + '"><svg viewBox="0 0 24 24"><g class="st">' + (ICON[b.icon] || '<circle cx="12" cy="12" r="6"/>') + "</g></svg><span>" + esc(b.label) + "</span></div>"; }
       }
       $("deck").innerHTML = h;
     },
@@ -154,9 +161,84 @@
       if (!s) { return; }
       spr = s; $("cb").style.width = s.w + "px"; $("cb").style.backgroundImage = "url(" + s.uri + ")"; animate();
     },
+    mic: function (m) {
+      var el = $("mic"), cut = !!(m && m.muted); if (!el) { return; }
+      mark(el, "cut", cut); el.querySelector("span").textContent = cut ? "Micro coupé" : "Micro";
+      el.querySelector("g").innerHTML = '<path d="' + MIC + (cut ? "M4 4l16 16" : "") + '"/>';
+    },
+    mode: function (m) { $("wrap").className = m; },
+    ping: function (p) { txt("s-ping", p.ms == null ? "hors ligne" : p.ms + " ms"); },
+    voices: function (list) {
+      var h = "", i;
+      for (i = 0; i < list.length; i++) { h += '<div class="vx btn" role="button" data-cmd="' + esc(list[i].id) + '"><svg viewBox="0 0 24 24"><g class="st">' + (VOX[list[i].id] || "") + "</g></svg>" + esc(list[i].label) + "</div>"; }
+      $("v-list").innerHTML = h;
+    },
+    voice: function (v) {
+      var a = $("v-list").children, i;
+      for (i = 0; i < a.length; i++) { mark(a[i], "sel", a[i].getAttribute("data-cmd") === "v-" + v.effect); }
+      mark($("g-v"), "live", v.live);
+      txt("v-test", v.test === "rec" ? "Parle…" : v.test === "play" ? "Lecture…" : "M'écouter");
+      txt("v-note", v.live ? "En direct : les autres t'entendent avec cet effet. Retouche-le pour ta voix normale."
+        : v.cable ? "Choisis un effet : il s'active en direct." : "Micro virtuel absent : choisis un effet, puis « M'écouter ».");
+    },
+    games: function (list) {
+      var h = "", i, g;
+      for (i = 0; i < list.length; i++) {
+        g = list[i];
+        h += '<div class="g btn" role="button" aria-label="' + esc(g.label) + '" data-cmd="' + esc(g.id) + '">' + cover(g) + "<b>" + esc(g.label) + "</b><small>" + esc(g.when) + "</small></div>";
+      }
+      $("g-list").innerHTML = h || '<div class="mut">Aucun jeu trouvé. Ajoute les tiens dans config.json.</div>';
+    },
+    playing: function (g) {
+      mark($("game"), "ingame", !!g.id);
+      txt("g-h", g.id ? "EN JEU" : "MES JEUX"); txt("g-time", g.id ? (g.min < 60 ? g.min + " min" : Math.floor(g.min / 60) + " h " + pad(g.min % 60)) : "");
+      $("g-hero").style.backgroundImage = g.hero ? "url(" + g.hero + ")" : "";
+      if (!g.id) { return; }
+      txt("g-name", g.name); txt("g-detail", g.detail); $("g-cover").outerHTML = cover(g).replace('class="cover"', 'class="cover" id="g-cover"');
+    },
+    discord: function (d) {
+      var r = d.rpc || {}, ok = d.open && r.status === "ok", h = "", i, u;
+      txt("d-state", !d.open ? "" : (ok ? r.channel : d.voice) ? "en vocal" : "ouvert");
+      if (!d.open) { empty("d-body", 'Discord est fermé<br><div class="open btn" role="button" data-cmd="dopen">Ouvrir</div>'); }
+      else if (r.status === "auth") { empty("d-body", "Accepte la demande<br>dans Discord sur le PC"); }
+      else if (r.status === "refused") { empty("d-body", "Accès refusé par Discord<br>voir le journal sur le PC"); }
+      else if (ok && r.channel) {
+        h = '<div class="chan">' + esc(r.channel) + "</div>";
+        for (i = 0; i < r.users.length; i++) {
+          u = r.users[i];
+          h += '<div class="line who' + (u.talk ? " talk" : "") + (u.mute || u.deaf ? " mut" : "") + '"><i></i><span>' + esc(u.name) + "</span>" + (u.deaf ? "<em>casque coupé</em>" : u.mute ? "<em>muet</em>" : "") + "</div>";
+        }
+        $("d-body").innerHTML = h;
+      } else { empty("d-body", d.voice ? "Tu es en vocal" : "Pas en vocal"); }
+      h = "";
+      if (ok) { h += round("dmute", "Couper le micro", MIC, r.mute) + round("ddeaf", "Couper le casque", EAR, r.deaf); }
+      if (d.vol != null) { h += round("dvdown", "Baisser Discord", "M6 12h12") + (ok ? "" : "<span>" + d.vol + " %</span>") + round("dvup", "Monter Discord", "M12 6v12M6 12h12"); }
+      $("d-ctl").innerHTML = d.open ? h : "";
+    },
     ack: function (id) { clearTimeout(pending[id]); flash(id, "ok"); }
   };
   var FAIL = { transport: "tcl-list", notion: "task-list", mail: "mail-list" };
+
+  var VOX = {
+    "v-grave": '<path d="M12 4v14M6 12l6 6 6-6"/>', "v-helium": '<path d="M12 20V6M6 12l6-6 6 6"/>',
+    "v-demon": '<path d="M5 3c0 3 1 4 3 5h8c2-1 3-2 3-5M6 9a7 7 0 1 0 12 0M9 13l2 1M15 13l-2 1M9 17c2 1 4 1 6 0"/>',
+    "v-robot": '<path d="M5 9h14v10H5zM12 9V5M9 13h.01M15 13h.01M9 16h6"/>',
+    "v-radio": '<path d="M7 9h10v12H7zM9 9V3M10 13h4M10 16h4"/>',
+    "v-echo": '<path d="M5 9v6M9 6v12M13 8v8M17 10v4M20 11v2"/>',
+    "v-cave": '<path d="M3 20c0-9 4-15 9-15s9 6 9 15M8 20c0-5 2-8 4-8s4 3 4 8M3 20h18"/>',
+    "v-alien": '<path d="M12 3c5 0 8 3 8 8 0 4-5 10-8 10S4 15 4 11c0-5 3-8 8-8zM8 11l3 3M16 11l-3 3"/>'
+  };
+  var MIC = "M12 4a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-5 0v-5A2.5 2.5 0 0 1 12 4zM6 11.5a6 6 0 0 0 12 0M12 17.5V21", EAR = "M5 14v-2a7 7 0 0 1 14 0v2M4 14h3v5H4zM17 14h3v5h-3z";
+  function round(id, label, d, cut) { return '<div class="btn round' + (cut ? " cut" : "") + '" role="button" aria-label="' + label + '" data-cmd="' + id + '"><svg viewBox="0 0 24 24"><path class="st" d="' + d + (cut ? "M4 4l16 16" : "") + '"/></svg></div>'; }
+  function cover(g) { return '<div class="cover"' + (g.cover ? ' style="background-image:url(' + g.cover + ')"' : "") + ">" + (!g.cover && g.logo ? '<i style="background-image:url(' + g.logo + ')"></i>' : "") + "</div>"; }
+  function heat(id, on) { mark($(id), "hot", on); }
+  function curve(k, v) {      // une mesure toutes les 2 s : 150 points = 5 minutes
+    var a = hist[k], d = "", i, n;
+    a.push(v); if (a.length > 150) { a.shift(); }
+    if ($("game").className.indexOf("ingame") < 0) { return; }
+    for (i = 0, n = a.length; i < n; i++) { d += (i ? "L" : "M") + (100 - (n - 1 - i) * 100 / 149).toFixed(1) + " " + (98 - .96 * Math.min(100, a[i])).toFixed(1); }
+    $("h-" + k).setAttribute("d", d);
+  }
 
   // Bande : images 0 à 20 = Claude bosse (animé), 21 attend, 22 terminé, 23 dort.
   function animate() {
@@ -191,6 +273,7 @@
   function press(el) {
     var id = el.getAttribute("data-cmd");
     if (id === "clock") { zen = true; tick(); return; }      // reste sur l'iPad
+    if (id.indexOf("tab-") === 0) { mark($("game"), "voice", id === "tab-voice"); return; }
     send(id);
     if (id === "screen") { return; }
     clearTimeout(pending[id]);

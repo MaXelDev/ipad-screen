@@ -1,6 +1,8 @@
 # iPad Screen
 
-Donner une seconde vie à un vieil iPad 2 : un **dashboard** du PC et un **2e écran tactile**, par le câble USB, sans Mac et sans compte Apple.
+Donner une seconde vie à un vieil iPad 2 : un **dashboard** du PC, par le câble USB, sans Mac et sans compte Apple. Sous **Windows** avec un mode gaming, sous **Fedora / GNOME** avec en plus un 2e écran tactile.
+
+**[Télécharger la dernière version](https://github.com/MaXelDev/ipad-screen/releases/latest)** : `iPadScreen-Setup-….exe` (Windows) ou `ipad-screen-…-linux.tar.gz` (Fedora).
 
 ![Dashboard](docs/dashboard.png)
 *Aperçu généré sur PC avec des données inventées. Le rendu sur l'iPad diffère légèrement (police).*
@@ -8,17 +10,31 @@ Donner une seconde vie à un vieil iPad 2 : un **dashboard** du PC et un **2e é
 - **Dashboard** : heure, météo, musique en cours (avec commandes et volume), CPU, RAM, température, disque, réseau, et en option trams, tâches Notion, mails urgents, quota Claude et sessions Claude Code avec le cube de [Cube Hub](https://github.com/Harlo9/cube-hub).
 - **Boutons** : lancer des apps ou des commandes sur le PC.
 - **Grande horloge** plein écran quand le PC est éteint ou débranché, ou en touchant l'heure (3 doigts pour revenir). Sur batterie sans PC : luminosité à 10 %, et veille automatique permise à 20 % de batterie.
-- **2e écran** : moniteur supplémentaire GNOME en 1024×768, jusqu'à 60 images/s, avec le toucher.
+- **Mode gaming (Windows)** : jeux installés avec leur pochette, jeu en cours avec le temps de partie et les courbes CPU / GPU / température, ping, Discord, effets vocaux.
+- **2e écran (Fedora / GNOME)** : moniteur supplémentaire en 1024×768, jusqu'à 60 images/s, avec le toucher.
 - **Tout passe par le câble** : ni Wi-Fi ni serveur exposé.
+
+![Mode gaming](docs/gaming.png)
+*Mode gaming sur l'iPad, avec des données inventées.*
+
+| | Windows | Fedora / GNOME |
+|---|---|---|
+| Dashboard, boutons, musique, volume | oui | oui |
+| Température | oui, si le PC la donne à Windows | oui |
+| GPU, jeux, Discord, micro, effets vocaux | oui | non |
+| 2e écran tactile | non | oui |
 
 > **Toutes les valeurs du dépôt sont des exemples inventés** (position, identifiants, serveurs). Les tiennes vont dans `dashboard/config.json` et `dashboard/buttons.json`, que git ignore.
 
 ## Testé sur
-iPad 2 Wi-Fi (`iPad2,1`), iOS 9.3.5, avec Fedora 44 et GNOME 50 (Wayland). D'autres iPad 32 bits ou distributions peuvent marcher, mais ce n'est pas vérifié. Le 2e écran a besoin de GNOME (Mutter) ; il ne marchera pas sous KDE ou Windows.
+iPad 2 Wi-Fi (`iPad2,1`), iOS 9.3.5, avec Fedora 44 / GNOME 50 (Wayland) et avec Windows 11 (64 bits, processeur et graphique Intel). D'autres iPad 32 bits, distributions ou cartes graphiques peuvent marcher, mais ce n'est pas vérifié. Le 2e écran a besoin de GNOME (Mutter) : il ne marche ni sous KDE ni sous Windows, qui ne sait pas créer d'écran virtuel sans pilote.
 
-## Prérequis
+## Installation : dans l'ordre
+1. [Préparer l'iPad 2](#1-préparer-lipad-2) (une seule fois).
+2. Installer la partie PC : [Windows](#2-partie-pc--windows) ou [Fedora](#2-partie-pc--fedora).
+3. [Copier l'app sur l'iPad](#3-copier-lapp-sur-lipad) depuis le PC (une seule fois).
 
-### Sur l'iPad : jailbreak + OpenSSH
+### 1. Préparer l'iPad 2
 **Le jailbreak se fait à tes risques.** Fais une sauvegarde et n'utilise pas un iPad qui contient des données importantes.
 
 1. **Jailbreak.** Sur iOS 8.0 à 9.3.6 en 32 bits, [Carbon](https://ios.cfw.guide/using-carbon/) se lance depuis Safari, sans compte Apple. Cydia apparaît une fois terminé.
@@ -28,45 +44,51 @@ iPad 2 Wi-Fi (`iPad2,1`), iOS 9.3.5, avec Fedora 44 et GNOME 50 (Wayland). D'aut
    - **Link Identity Editor** (`ldid`), qui signe l'app.
 4. Ensuite, n'utilise jamais « Effacer contenu et réglages » et refuse les mises à jour d'iOS.
 
-### Sur le PC (Fedora)
+### 2. Partie PC : Windows
+1. Installe le service USB d'Apple, gratuit : **[Appareils Apple](https://apps.microsoft.com/detail/9np83lwlpz9k)** (Microsoft Store), ou dans un terminal `winget install Apple.AppleMobileDeviceSupport`. Avec l'app du Store, ouvre-la une fois.
+2. Télécharge `iPadScreen-Setup-….exe` dans les [releases](https://github.com/MaXelDev/ipad-screen/releases/latest) et lance-le. Pas de droits administrateur, Python est inclus.
+3. **L'installateur n'est pas signé** (un certificat coûte cher pour un projet perso) : Windows affiche « Windows a protégé votre ordinateur ». Clique sur **Informations complémentaires**, puis **Exécuter quand même**. Pour vérifier ton fichier, compare `Get-FileHash iPadScreen-Setup-….exe` (PowerShell) avec l'empreinte SHA-256 écrite dans la release.
+
+Tout s'installe dans `%LOCALAPPDATA%\ipad-screen`. Tes réglages sont dans `%APPDATA%\ipad-screen` et survivent aux mises à jour. Désinstallation : Paramètres > Applications.
+
+### 2. Partie PC : Fedora
 ```
 sudo dnf install usbmuxd libusbmuxd-utils sshpass libsecret playerctl wireplumber \
   python3-gobject python3-pillow pipewire-gstreamer \
   gstreamer1-plugins-base gstreamer1-plugins-bad-free gstreamer1-plugin-openh264
 ```
-`gstreamer1-plugin-openh264` vient du dépôt `fedora-cisco-openh264`.
-
-## Installation
-
-### 1. Partie PC
+`gstreamer1-plugin-openh264` vient du dépôt `fedora-cisco-openh264`. Télécharge ensuite `ipad-screen-…-linux.tar.gz` dans les [releases](https://github.com/MaXelDev/ipad-screen/releases/latest) :
 ```
-git clone https://github.com/MaXelDev/ipad-screen.git
-cd ipad-screen
+tar xf ipad-screen-*-linux.tar.gz && cd ipad-screen-*/
 ./install.sh
 echo 'source ~/.app/ipad-screen/shell/ipad.sh' >> ~/.bashrc    # ou ~/.zshrc
 ```
-Ouvre ensuite un nouveau terminal.
+Ouvre ensuite un nouveau terminal. Garde ce dossier : il sert à changer les réglages.
 
-### 2. Changer le mot de passe de l'iPad
-OpenSSH arrive avec un mot de passe connu de tous (`alpine`). Branche l'iPad, déverrouille-le, touche « Se fier », puis :
+### 3. Copier l'app sur l'iPad
+Branche l'iPad, déverrouille-le et touche « Se fier ». L'app est fournie déjà compilée (`app/prebuilt/`) : pas besoin de Mac ni de Theos.
+
+**Windows** : menu Démarrer > **iPad Screen - Installer l'app sur l'iPad**. La fenêtre propose d'abord de changer le mot de passe d'OpenSSH, connu de tous (`alpine`) : fais-le. Elle demande ensuite le mot de passe root et copie l'app.
+
+**Fedora** : change le mot de passe, puis copie l'app.
 ```
 export OPENSSL_CONF=$PWD/tools/legacy-ssl.cnf
 iproxy 2222:22 &
 ssh -p 2222 -oHostKeyAlgorithms=+ssh-rsa -oKexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group1-sha1 root@127.0.0.1
 ```
-Sur l'iPad : `passwd`, puis `passwd mobile`, puis `exit`. Termine par `kill %1` sur le PC.
-
-### 3. App iPad
+Sur l'iPad : `passwd`, puis `passwd mobile`, puis `exit`. Sur le PC :
 ```
+kill %1
 read -rs IPAD_PW && export IPAD_PW     # tape le mot de passe root, rien ne s'affiche
 app/deploy.sh
 ```
-L'app est fournie déjà compilée (`app/prebuilt/`) : pas besoin de Mac ni de Theos. Si l'icône **iPadScreen** n'apparaît pas, redémarre l'iPad.
-
-Une fois l'app installée, tu peux désinstaller OpenSSH : il ne sert qu'à la mettre à jour.
+Si l'icône **iPadScreen** n'apparaît pas, redémarre l'iPad. Une fois l'app installée, tu peux désinstaller OpenSSH : il ne sert qu'à la mettre à jour.
 
 ## Utilisation
+### Windows
+Ouvre **iPadScreen** sur l'iPad, puis **iPad Screen** dans le menu Démarrer. Rien ne s'affiche sur le PC : tout est sur l'iPad. Le menu Démarrer contient aussi **Arrêter** et **Réglages** (ouvre le dossier). L'installateur propose de lancer le dashboard avec Windows.
 
+### Fedora
 | Commande | Effet |
 |---|---|
 | `IpadDash` | lance le dashboard (ouvre l'app sur l'iPad) |
@@ -81,7 +103,48 @@ Au premier lancement, les cartes facultatives indiquent « Non configuré » :
 
 ![Première installation](docs/premiere-installation.png)
 
+## Mode gaming (Windows)
+Actif par défaut (`"mode": "gaming"` dans `config.json`). Mets `"mode": null` pour retrouver trams, tâches et mails.
+
+- **Mes jeux** : Steam, Minecraft (SKlauncher, Minecraft Launcher, Prism) et Roblox sont trouvés tout seuls, le dernier joué d'abord. Touche une pochette pour lancer. Pour en ajouter :
+```json
+"games": [{"name": "Mon jeu", "cmd": "@open D:\\Jeux\\MonJeu\\jeu.exe", "exe": "jeu.exe", "cover": "D:\\Jeux\\MonJeu\\pochette.jpg"}],
+"games_folders": ["D:\\Jeux"]
+```
+  Avec `games_folders`, chaque sous-dossier compte comme un jeu, et les nouveaux apparaissent tout seuls.
+- **En jeu** : le cadran montre le temps de partie et 5 minutes de courbes. Rien n'est injecté dans les jeux : pas d'images par seconde, mais rien non plus pour gêner un anti-triche.
+- **Température** : celle que le PC donne à Windows, en général le processeur. Rouge à partir de 90 °C. `--` si le PC ne la donne pas. La température propre d'une carte NVIDIA ou AMD n'est pas lue.
+- **Discord** : ouvert ou fermé, en vocal ou non, volume de Discord seul. Pour voir qui est dans le salon et qui parle, et couper micro et casque dans Discord :
+  1. Crée une application sur [discord.com/developers](https://discord.com/developers/applications). Dans **OAuth2**, ajoute la redirection `http://localhost`.
+  2. Mets son **Client ID** dans `config.json` : `"discord_client_id": "123…"`.
+  3. Range le **Client Secret** : voir [les mots de passe](#configurer-les-cartes), nom `discord_client_secret`.
+  4. Relance iPad Screen et accepte la demande dans Discord. *Cette partie est testée avec un faux serveur Discord seulement.*
+- **Voix** : 8 effets en direct (grave, démon, hélium, robot, talkie, écho, caverne, alien). « M'écouter » enregistre 3 secondes en mémoire et les rejoue. Pour que les autres t'entendent, installe le micro virtuel gratuit **[VB-CABLE](https://vb-audio.com/Cable/)** et laisse le micro sur « Default » dans Discord et tes jeux : iPad Screen choisit le micro virtuel pendant l'effet, puis remet le tien. *Le passage par VB-CABLE n'est pas encore testé.*
+
 ## Ajouter une app ou une commande
+### Windows
+Menu Démarrer > **iPad Screen - Réglages** > `buttons.json`. Puis relance : **Arrêter**, **iPad Screen**.
+```json
+{"id": "steam", "label": "Steam", "kind": "app", "icon": "Steam", "cmd": "@app Steam"},
+{"id": "soiree", "label": "Soirée jeu", "kind": "cmd", "icon": "gamepad", "cmd": ["@app Discord", "@app Steam"]}
+```
+`icon` d'une app : son nom dans le menu Démarrer, ou le chemin d'une image ou d'un `.exe`.
+
+| `cmd` | Effet |
+|---|---|
+| `@app Nom` | ouvre une app du menu Démarrer |
+| `@open adresse` | ouvre un site, un fichier ou un dossier |
+| `@media play`, `next`, `prev` | musique en cours |
+| `@volume +5`, `-5`, `mute` | volume général ; `@volume Discord.exe -10` pour une seule app |
+| `@mic` | coupe ou rétablit le micro partout (tuile rouge quand il est coupé) |
+| `@keys win+alt+printscreen` | raccourci clavier (ici, capture de la Game Bar) |
+| `@voice robot` | effet vocal |
+| `@lock` | verrouille le PC |
+| autre chose | commande lancée par `cmd.exe` |
+
+Plusieurs commandes : une liste, comme ci-dessus. Les champs `id`, `kind` et `icon` sont décrits dans le tableau suivant.
+
+### Fedora
 Tout est dans `dashboard/buttons.json` (créé par `install.sh`). **Pas besoin de toucher à l'iPad** : le PC lui envoie les boutons et les logos.
 
 **Une app**, affichée avec son logo :
@@ -97,7 +160,7 @@ Tout est dans `dashboard/buttons.json` (créé par `install.sh`). **Pas besoin d
 |---|---|
 | `id` | nom unique, en minuscules et chiffres, sans espace (`screen` et `refresh` sont réservés) |
 | `kind` | `app` (logo), `cmd` (pictogramme) ou `media` (boutons du lecteur, à garder) |
-| `icon` | pour `app` : nom d'une icône installée ou chemin d'une image. Pour `cmd` : `music`, `moon`, `code`, `briefcase`, `lock`, `terminal`, `folder`, `globe`, `play` |
+| `icon` | pour `app` : nom d'une icône installée ou chemin d'une image. Pour `cmd` : `music`, `moon`, `code`, `briefcase`, `lock`, `terminal`, `folder`, `globe`, `play`, `gamepad`, `mic`, `camera`, `record` |
 | `cmd` | commande shell lancée sur le PC, avec tes droits. Pour en lancer plusieurs : `code & firefox &` (avec `;`, chaque app attendrait la fermeture de la précédente) |
 
 Puis applique :
@@ -112,7 +175,7 @@ Puis applique :
 Pour un nouveau pictogramme, ajoute un tracé SVG à `ICON` dans `dashboard/app.js`, puis `./install.sh` et relance `IpadDash`.
 
 ## Configurer les cartes
-Dans `dashboard/config.json`, laisse `null` pour ce que tu n'utilises pas. Exemple complet, **valeurs inventées** :
+Dans `dashboard/config.json` (Windows : `%APPDATA%\ipad-screen\config.json`), laisse `null` pour ce que tu n'utilises pas. Exemple complet, **valeurs inventées** :
 ```json
 {
   "secrets_service": "ipad-screen",
@@ -131,6 +194,10 @@ Dans `dashboard/config.json`, laisse `null` pour ce que tu n'utilises pas. Exemp
 Les mots de passe ne vont **jamais** dans ce fichier, mais dans le trousseau du PC. La valeur est demandée sans s'afficher :
 ```
 secret-tool store --label="iPad Screen" service ipad-screen key notion_token
+```
+Sous Windows, dans PowerShell (rangé dans le Gestionnaire d'identification) :
+```
+& "$env:LOCALAPPDATA\ipad-screen\runtime\python.exe" "$env:LOCALAPPDATA\ipad-screen\ipad_screen.py" --secret notion_token
 ```
 
 | Carte | Réglage | Secrets à ranger |
@@ -155,7 +222,7 @@ Pour une autre ville ou un autre service, remplace la fonction correspondante da
 
 La carte Claude peut afficher le petit cube de **[Cube Hub](https://github.com/Harlo9/cube-hub)**, un projet de [Harlo9](https://github.com/Harlo9) (licence MIT) : bleu quand Claude Code travaille, orange quand il attend ta réponse, vert quand il a fini, endormi sans session. Elle montre la session active et deux autres au maximum.
 
-L'original est une app macOS. Sous Linux, installe d'abord le **[portage Fedora / GNOME](https://github.com/MaXelDev/cube-hub-fedora)** en suivant son README : il se place dans `~/.app/cube-hub` et se branche à Claude Code.
+L'original est une app macOS. Sous Linux, installe d'abord le **[portage Fedora / GNOME](https://github.com/MaXelDev/cube-hub)** en suivant son README : il se place dans `~/.app/cube-hub` et se branche à Claude Code. Sous Windows, prends la [version Windows](https://github.com/MaXelDev/cube-hub/releases) et indique `"~/AppData/Local/cube-hub"`.
 
 Indique ensuite son dossier dans `dashboard/config.json`, puis lance `./install.sh` et relance `IpadDash` :
 ```json
@@ -165,7 +232,7 @@ Sans Cube Hub, laisse `null` : le reste du dashboard fonctionne normalement.
 
 ## Comment ça marche
 - À la connexion, le PC remplace la page de l'app si elle est ancienne : modifier `index.html`, `style.css` ou `app.js` ne demande pas SSH.
-- `iproxy` ouvre un tunnel USB du PC vers l'iPad. L'app n'écoute qu'en local : 5902 pour les données et les boutons, 5901 pour la vidéo.
+- `iproxy` ouvre un tunnel USB du PC vers l'iPad (sous Windows : `usbmux.py`, qui parle au service d'Apple). L'app n'écoute qu'en local : 5902 pour les données et les boutons, 5901 pour la vidéo.
 - **L'iPad n'envoie que l'`id` d'un bouton**, jamais une commande. Le PC n'exécute que ce qui est dans `buttons.json`.
 - 2e écran : moniteur virtuel Mutter → H.264 (openh264) → décodeur de l'iPad. Le protocole est décrit en tête de `pc-pipeline/second_screen.py`.
 
@@ -179,6 +246,8 @@ Sans Cube Hub, laisse `null` : le reste du dashboard fonctionne normalement.
 ## Dépannage
 | Problème | À vérifier |
 |---|---|
+| Windows : rien sur l'iPad | app ouverte ? Service « Apple Mobile Device Service » ou app Appareils Apple lancés ? Journal : `%APPDATA%\ipad-screen\ipaddash.log` |
+| Windows : ma voix a disparu après un arrêt brutal | relance iPad Screen, qui remet ton micro, ou choisis-le dans Paramètres > Son |
 | « en attente du PC » | `IpadDash` lancé ? iPad déverrouillé et branché ? Journal : `~/.cache/ipaddash.log` |
 | 2e écran bloqué sur « Connexion au PC… » | `~/.cache/ipadscreen.log`, et `gst-inspect-1.0 openh264enc` |
 | « SSH refusé » | OpenSSH installé ? `IPAD_PW` correct ? |
@@ -190,7 +259,10 @@ Sans Cube Hub, laisse `null` : le reste du dashboard fonctionne normalement.
 - Safari 9 ne gère ni `grid`, ni `gap` en flexbox, ni ES6. Un navigateur récent le masque : vérifie avec `app/deploy.sh shot capture.png`, ou sans SSH : `pkill -USR1 -f push_cable.py`, puis `afcclient get ipadscreen-shot.png` (avec `OPENSSL_CONF=tools/legacy-ssl.cnf`).
 - Recompiler l'app : [Theos](https://theos.dev) dans `~/theos`, une [chaîne pour Linux](https://github.com/kabiroberai/swift-toolchain-linux), le SDK `iPhoneOS9.3` ([theos/sdks](https://github.com/theos/sdks)), et `app/liblaunch.tbd` copié dans `usr/lib/system/` de ce SDK. `app/deploy.sh` compile alors tout seul.
 
+- Windows : `python -m venv windows\.venv`, puis `windows\.venv\Scripts\pip install -r windows\requirements.txt`. Lancement : `windows\ipad_screen.py`. Tests : `dashboard\test_dashboard.py` et `dashboard\test_win.py`. Fichiers de release : `windows\tools\build_installer.py 1.0.0`.
+
 ## Limites connues
+- Copie de l'app sur l'iPad depuis Windows : le tunnel USB et l'archive sont testés, mais pas encore une copie complète sur un vrai iPad.
 - L'installation de l'app sur un iPad neuf avec `app/deploy.sh` a été simulée, mais pas encore refaite sur un vrai iPad.
 - L'interface est en français.
 
