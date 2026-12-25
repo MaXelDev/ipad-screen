@@ -7,7 +7,7 @@ import discord_rpc, win
 FOLDER = os.path.join(win.DATA, "sons")
 CACHE = os.path.join(win.DATA, "cache")
 URL = "https://cdn.discordapp.com/soundboard-sounds/%s"
-DEFAULTS = (("2", "PHAAAA"), ("6", "Ba dum tss"), ("5", "Trombone"), ("1", "Coin-coin"), ("3", "Grillons"), ("4", "Bravo"))
+DEFAULTS = (("2", "PHAAAA"), ("7", "Ba dum tss"), ("5", "Trombone"), ("1", "Coin-coin"), ("3", "Grillons"), ("4", "Bravo"))
 _play, _known = queue.Queue(), {}
 
 
