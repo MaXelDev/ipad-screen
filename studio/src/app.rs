@@ -98,7 +98,7 @@ impl Studio {
         p.text(c + vec2(34.0, -9.0), Align2::LEFT_CENTER, "iPad Screen", bold(17.0), TEXT); p.text(c + vec2(34.0, 11.0), Align2::LEFT_CENTER, "STUDIO", bold(11.0), CYAN);
         ui.add_space(12.0);
         for (sec, name, icon) in SECTIONS {
-            if *sec == Section::Sounds && !model::WIN { continue }
+            if matches!(sec, Section::Games | Section::Sounds) && !model::WIN { continue }
             let on = self.section == *sec;
             let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 42.0), Sense::click());
             resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, *name));
@@ -160,7 +160,7 @@ impl Studio {
                 if count < 9 {
                     ui.menu_button(RichText::new("+ Page").font(bold(13.5)).color(CYAN), |ui| {
                         ui.set_min_width(290.0);
-                        for t in TEMPLATES { if ui.add(egui::Button::new(RichText::new(t.0).font(bold(14.0))).right_text(RichText::new(t.1).size(11.5).color(MUTED)).min_size(vec2(280.0, 0.0)).wrap_mode(egui::TextWrapMode::Extend)).clicked() { let n = model::add_page(&mut self.store.now.layout, t); self.store.save(); self.eng.press("reload"); self.go(n); ui.close() } }
+                        for t in TEMPLATES.iter().filter(|t| model::offered(t)) { if ui.add(egui::Button::new(RichText::new(t.0).font(bold(14.0))).right_text(RichText::new(t.1).size(11.5).color(MUTED)).min_size(vec2(280.0, 0.0)).wrap_mode(egui::TextWrapMode::Extend)).clicked() { let n = model::add_page(&mut self.store.now.layout, t); self.store.save(); self.eng.press("reload"); self.go(n); ui.close() } }
                     });
                 }
             });
@@ -289,7 +289,7 @@ impl Studio {
         let mut p = self.store.now.layout["pages"][self.page].clone(); let old = p.clone();
         look::label(ui, "NOM"); look::text(ui, &mut p, "name", "Nom de la page");
         ui.add_space(6.0);
-        let mut auto = p["auto"] == "game"; if look::toggle(ui, &mut auto, "S'ouvre toute seule en jeu").changed() { p["auto"] = if auto { "game" } else { "" }.into() }
+        let mut auto = p["auto"] == "game"; if model::WIN && look::toggle(ui, &mut auto, "S'ouvre toute seule en jeu").changed() { p["auto"] = if auto { "game" } else { "" }.into() }
         look::switch(ui, &mut p, "deck", true, "Afficher les boutons en bas");
         if p != old { self.store.now.layout["pages"][self.page] = p; if auto { let me = self.page; for (i, q) in model::list(&mut self.store.now.layout, "pages").iter_mut().enumerate() { if i != me && q["auto"] == "game" { q["auto"] = "".into() } } } }
         ui.add_space(8.0);

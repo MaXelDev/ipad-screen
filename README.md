@@ -17,7 +17,7 @@ Donner une seconde vie à un vieil iPad 2 : un **dashboard** du PC, par le câbl
 - **[Studio](#ipad-screen-studio)** : pages, cartes, boutons, jeux, thème et services, sans toucher à un fichier.
 - **Cartes au choix** : notes à cocher, agenda (.ics), prévisions, compte à rebours, minuteur, actus RSS, photos, courbes, programmes gourmands, volume par app, raccourcis, résultat d'une commande.
 - **Grande horloge** plein écran quand le PC est éteint ou débranché, ou en touchant l'heure (3 doigts pour revenir). Sur batterie sans PC : luminosité à 10 %, et veille automatique permise à 20 % de batterie.
-- **Jeux** : jeux installés avec leur pochette, jeu en cours en plein cadran avec son fond animé, temps de partie et courbes CPU / GPU / température. Sous Windows en plus : Discord et bruitages.
+- **Jeux** (Windows) : jeux installés avec leur pochette, jeu en cours en plein cadran avec son fond animé, temps de partie et courbes CPU / GPU / température, avec Discord et bruitages.
 - **2e écran (Fedora / GNOME)** : moniteur supplémentaire en 1024×768, jusqu'à 60 images/s, avec le toucher.
 - **Tout passe par le câble** : ni Wi-Fi ni serveur exposé.
 
@@ -28,9 +28,9 @@ Donner une seconde vie à un vieil iPad 2 : un **dashboard** du PC, par le câbl
 |---|---|---|
 | Dashboard, boutons, musique, volume | oui | oui |
 | Température | oui, si le PC la donne à Windows | oui |
-| Studio, cartes, thèmes, pages, jeux, micro, capture | oui | oui, **pas encore essayé sur un vrai PC Fedora** |
+| Studio, cartes, thèmes, pages, micro, capture | oui | oui |
 | GPU | oui | cartes AMD et Intel récentes |
-| Discord, bruitages, volume par app, raccourcis clavier | oui | non |
+| Jeux, Discord, bruitages, volume par app, raccourcis clavier | oui | non |
 | 2e écran tactile | non | oui |
 
 > **Toutes les valeurs du dépôt sont des exemples inventés** (position, identifiants, serveurs). Les tiennes restent hors du dépôt : `%APPDATA%\ipad-screen` (Windows) ou `~/.config/ipad-screen` (Fedora).
@@ -119,7 +119,7 @@ L'app de réglages, en Rust, la même sous Windows et Linux. Chaque changement e
 
 - **Disposition** : glisse une carte de la liste vers l'iPad pour l'ajouter, dans l'iPad pour la déplacer, hors de l'iPad pour l'enlever. Clique dessus pour sa taille, son titre, sa couleur et ses options. Jusqu'à 9 pages, à partir de 7 modèles ; sur l'iPad, on change de page en glissant le doigt. Une page peut s'ouvrir toute seule quand un jeu se lance.
 - **Boutons** : app, site, fichier, musique, volume, micro, capture, raccourci clavier, bruitage, page, commande… et plusieurs actions à la suite. Chaque bouton peut être limité à certaines pages.
-- **Jeux** : ordre, jeux cachés, ajouts, dossiers, et tes propres images.
+- **Jeux** (Windows) : ordre, jeux cachés, ajouts, dossiers, et tes propres images.
 - **Bruitages** (Windows) : ajoute tes `.mp3` et `.wav`.
 - **Thème** : 10 ambiances, toutes les couleurs, coins, transparence, fond d'écran avec flou, pluie, neige, étoiles ou braises, et lumière baissée la nuit.
 - **Services** : ville, Discord, Claude, trams, Notion, mails. Les mots de passe vont dans le coffre-fort du système et ne sont jamais réaffichés.
@@ -129,8 +129,8 @@ L'app de réglages, en Rust, la même sous Windows et Linux. Chaque changement e
 
 Le Studio ne fait qu'écrire trois fichiers, que l'on peut aussi modifier à la main (relus en direct) : `config.json`, `buttons.json` et `layout.json`. Leur format est décrit en tête de `dashboard/layout.py` et plus bas.
 
-## Jeux
-La carte **Jeux** est là d'office sous Windows ; ailleurs, ajoute-la depuis le Studio.
+## Jeux (Windows)
+La carte **Jeux** est là d'office.
 
 - **Mes jeux** : Steam, Minecraft (SKlauncher, Minecraft Launcher, Prism, et [Horizon](https://playhorizon.dev), la version en Rust) et Roblox sont trouvés tout seuls, le dernier joué d'abord. Touche une pochette pour lancer. Pour en ajouter :
 ```json
@@ -288,7 +288,6 @@ Sans Cube Hub, laisse `null` : le reste du dashboard fonctionne normalement.
 - À chaque envoi sur GitHub, tout est compilé et testé dans un conteneur Fedora (`.github/workflows/fedora.yml`), qui garde aussi l'archive Linux prête à installer.
 
 ## Limites connues
-- Sous Fedora, les nouveautés de la 1.2 (Studio, jeux, cartes, thèmes) sont testées dans un conteneur, pas encore sur un vrai PC avec l'iPad.
 - Copie de l'app sur l'iPad depuis Windows : le tunnel USB et l'archive sont testés, mais pas encore une copie complète sur un vrai iPad.
 - L'installation de l'app sur un iPad neuf avec `app/deploy.sh` a été simulée, mais pas encore refaite sur un vrai iPad.
 - L'interface est en français.

@@ -47,6 +47,7 @@ raw = {"pages": [{"id": "p", "top": ["clock", "clock", "games", "cpu", "zzz", No
        "theme": {"vars": {"--bg": "#010203", "--x": "url(http://x)", "body": "#010203", "--r": "8px", "--card": "rgba(1,2,3,.5)"}, "fx": "?"}, "night": {"on": True, "from": "23:00", "to": "7:00"}}
 lay = W(raw); g = lay["pages"][0]
 assert [c["id"] for c in g["top"]] == ["clock"] and [c["id"] for c in g["stats"]] == ["cpu", "j"] and g["bottom"][0] == {"id": "memo", "size": 3} and g["bottom"][2] == {"id": "c", "size": 2, "color": "#ff0000", "title": "T"}
+assert layout.used(W({"pages": [{"bottom": ["games", "discord", "notion"]}]}, False)) == {"notion"} and "games" not in p.FAST
 assert "discord" not in layout.used(W(raw, False)) and set(lay["cards"]) == {"memo", "c", "j", "rac"}
 v = layout.view(lay, p.menu); assert "secret" not in json.dumps(v) and v["theme"]["vars"] == {"--bg": "#010203", "--r": "8px", "--card": "rgba(1,2,3,.5)"} and v["night"] is None and p.ACTIONS.pop("z1") == "secret"
 assert layout.sources(lay) == {"stats", "weather", "discord"}

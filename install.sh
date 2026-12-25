@@ -20,7 +20,7 @@ for f in config buttons; do
 done
 
 mkdir -p "$D"/{dashboard,pc-pipeline,shell}
-install -m 644 dashboard/{push_cable,providers,server,cube,build_embedded,layout,cards,games,art,linux,claude_usage,studio}.py dashboard/{index.html,style.css,app.js} dashboard/{buttons,config}.example.json "$D/dashboard/"
+install -m 644 dashboard/{push_cable,providers,server,cube,build_embedded,layout,cards,linux,claude_usage,studio}.py dashboard/{index.html,style.css,app.js} dashboard/{buttons,config}.example.json "$D/dashboard/"
 install -m 755 pc-pipeline/{dashboard-cable.sh,second-screen.sh,second_screen.py} "$D/pc-pipeline/"
 install -m 644 shell/ipad.sh "$D/shell/"
 

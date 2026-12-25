@@ -29,6 +29,8 @@ def apps(fresh=False):
                 seen.add(i); p = configparser.RawConfigParser(strict=False, interpolation=None); p.optionxform = str
                 try: p.read(f, encoding="utf-8"); e = p["Desktop Entry"]
                 except (configparser.Error, KeyError, UnicodeDecodeError, OSError): continue
+                exe = re.match(r'"(/[^"]+)"|(/\S+)', e.get("Exec", ""))
+                if exe and not os.path.exists(exe[1] or exe[2]): continue          # raccourci resté après une désinstallation
                 if e.get("Type") == "Application" and e.get("NoDisplay") != "true" and e.get("Hidden") != "true" and e.get("Name"):
                     _apps.setdefault(e.get("Name[%s]" % lang) or e["Name"], {"id": i, "file": f, "icon": e.get("Icon", ""), "name": e["Name"]})
     return {n: a["id"] for n, a in _apps.items()}
@@ -88,37 +90,6 @@ def programs():
         if (pid, start) in _ticks["t"]: o[0] += t - _ticks["t"][pid, start]
     span = max(.1, now - _ticks["at"]) * os.sysconf("SC_CLK_TCK") * (os.cpu_count() or 1); _ticks.update(at=now, t=new)
     return sorted(((n, 100 * c / span, mb) for n, (c, mb) in out.items()), key=lambda x: (-round(x[1]), -x[2]))
-
-
-def windows():
-    """[(titre, classe, programme, date de lancement)]. Wayland ne donne pas les fenêtres : on regarde les programmes de l'utilisateur."""
-    out, me = [], os.getuid()
-    with open("/proc/uptime") as f: boot = time.time() - float(f.read().split()[0])
-    for pid in filter(str.isdigit, os.listdir("/proc")):
-        try:
-            if os.stat("/proc/" + pid).st_uid != me: continue
-            exe = os.readlink("/proc/%s/exe" % pid)
-            with open("/proc/%s/cmdline" % pid, "rb") as f: args = f.read(20000).decode("utf-8", "replace").split("\0")
-            t0 = boot + _stat(pid)[2] / os.sysconf("SC_CLK_TCK")
-        except (OSError, ValueError, IndexError): continue
-        cls = "GLFW30" if os.path.basename(exe) == "java" and any("net.minecraft." in a or "org.prismlauncher.EntryPoint" in a for a in args) else ""
-        if exe.endswith(("/wine64-preloader", "/wine-preloader", "/wine64", "/wine")) and args[0]: exe = args[0].replace("\\", "/")       # jeu Windows : son vrai nom
-        out.append(("Minecraft" if cls else os.path.basename(exe), cls, exe, t0))
-    return out
-
-
-def steam_running():
-    """Numéro du jeu Steam ouvert, ou 0."""
-    for pid in filter(str.isdigit, os.listdir("/proc")):
-        try:
-            with open("/proc/%s/cmdline" % pid, "rb") as f: m = re.search(rb"SteamLaunch\0AppId=(\d+)", f.read(4000))
-        except OSError: continue
-        if m: return int(m[1])
-    return 0
-
-
-def steam_root():
-    return next((p for p in (HOME + "/.local/share/Steam", HOME + "/.steam/steam", HOME + "/.var/app/com.valvesoftware.Steam/.local/share/Steam") if os.path.isdir(p + "/steamapps")), None)
 
 
 # ---- Boutons ----

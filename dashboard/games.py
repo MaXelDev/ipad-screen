@@ -1,5 +1,5 @@
-"""Jeux installés, jeu en cours, Discord sans configuration (Windows).
-Rien n'est injecté dans les jeux : on lit seulement les fenêtres ouvertes (Linux : les programmes), les fichiers de Steam et le registre."""
+"""Jeux installés, jeu en cours, Discord sans configuration. Windows seulement : Linux ne l'importe pas.
+Rien n'est injecté dans les jeux : on lit seulement les fenêtres ouvertes, les fichiers de Steam et le registre."""
 import base64, glob, io, json, os, re, shlex, time
 import art, providers
 WIN, system = providers.WIN, providers.system
@@ -24,7 +24,7 @@ def _reg(path, name, default=None):
 # ---- Jeux installés ----
 def steam_games():
     """[(appid, nom, dernière partie)] de toutes les bibliothèques Steam."""
-    root, out = _reg(r"Software\Valve\Steam", "SteamPath") if WIN else system.steam_root(), []
+    root, out = _reg(r"Software\Valve\Steam", "SteamPath"), []
     if not root: return out
     libs = {os.path.normcase(os.path.normpath(root))}
     try:
@@ -176,7 +176,7 @@ def _windows():
     return [(t, c, *_program(p)) for t, c, p in out]
 
 
-windows = _windows if WIN else system.windows
+windows = _windows
 
 
 def detect(wins, steam_id, full):
@@ -216,7 +216,7 @@ _now = {"id": None, "since": 0, "tap": None}
 def playing():
     """Jeu en cours pour l'iPad, ou {"id": None}. Note la partie dans l'historique."""
     library(); wins, full = windows(), _list["full"]
-    g = detect(wins, _reg(r"Software\Valve\Steam", "RunningAppID", 0) if WIN else system.steam_running(), full)
+    g = detect(wins, _reg(r"Software\Valve\Steam", "RunningAppID", 0), full)
     if (g and g[0]) != _now["id"]:
         ended = _now["id"]; _now.update(id=g and g[0], since=(g and g[3]) or time.time(), tap=None)
         h = _history(); h.update({i: int(time.time()) for i in (ended, g and g[0]) if i})

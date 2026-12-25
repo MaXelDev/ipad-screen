@@ -12,7 +12,7 @@ STATS = {"cpu": (), "ram": (), "temp": (), "gpu": (), "disk": (), "net": ("ping"
 TYPES = {"note": (), "weather": (), "agenda": (), "rss": (), "countdown": ("events",), "command": ("big",), "photo": (), "procs": (), "mixer": (),
          "graph": ("curves",), "timer": ("work", "rest"), "launcher": (), "gauge": ("unit", "max")}
 LOCAL = ("graph", "timer", "countdown", "launcher")       # l'iPad se débrouille seul, rien à lui envoyer ensuite
-WINDOWS_ONLY = {"discord", "mixer"}
+WINDOWS_ONLY = {"games", "discord", "mixer"}
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 IDENT = re.compile(r"[a-z0-9-]{1,40}")
 

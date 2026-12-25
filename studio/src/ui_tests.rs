@@ -137,7 +137,7 @@ fn live() {
     let Some(out) = std::env::var_os("IPAD_STUDIO_LIVE").map(PathBuf::from) else { return };
     let mut h = Harness::builder().with_size(Vec2::new(1440.0, 860.0)).build_ui_state(|ui, st: &mut Option<Studio>| { let st = st.get_or_insert_with(|| Studio::new(ui.ctx(), Store::open())); st.update(&ui.ctx().clone()); st.draw(ui) }, None);
     let wait = |h: &mut Harness<'static, Option<Studio>>, what: &str, ok: &dyn Fn(&Studio) -> bool| { for _ in 0..200 { h.run_steps(1); if ok(h.state().as_ref().unwrap()) { return } std::thread::sleep(std::time::Duration::from_millis(100)) } panic!("jamais arrivé : {what}") };
-    h.run_steps(2); wait(&mut h, "données", &|s| s.eng.on && s.eng.data.get("games").is_some_and(|g| !g.is_null()) && s.eng.data.contains_key("buttons")); std::thread::sleep(std::time::Duration::from_secs(3));
+    h.run_steps(2); wait(&mut h, "données", &|s| s.eng.on && (!crate::model::WIN || s.eng.data.get("games").is_some_and(|g| !g.is_null())) && s.eng.data.contains_key("buttons")); std::thread::sleep(std::time::Duration::from_secs(3));
     let shot = |h: &mut Harness<'static, Option<Studio>>, n: &str| { h.run_steps(8); h.render().unwrap().save(out.join(n)).unwrap() };
     shot(&mut h, "live-1.png"); for s in [Section::Buttons, Section::Games, Section::Sounds, Section::System] { me(&mut h).section = s; shot(&mut h, &format!("live-{s:?}.png")) }
     me(&mut h).section = Section::Theme; h.run_steps(2); h.get_by_label("Tokyo").click(); h.run_steps(2);

@@ -32,7 +32,7 @@ const fn windows(c: Card) -> Card { Card { windows_only: true, ..c } }
 pub const CARDS: &[Card] = &[
     card("clock", "Horloge", "Heure, date, météo du moment", "clock", "#35d6bf", ""),
     card("media", "Musique", "Titre, pochette, lecture, volume", "music", "#35d6bf", ""),
-    card("games", "Jeux", "Tes jeux, et le jeu en cours en grand", "gamepad", "#35d6bf", "MES JEUX"),
+    windows(card("games", "Jeux", "Tes jeux, et le jeu en cours en grand", "gamepad", "#35d6bf", "MES JEUX")),
     windows(card("discord", "Discord", "Salon vocal, micro, casque, volume", "headphones", "#8c96ff", "DISCORD")),
     card("claude", "Claude", "Utilisation et sessions Claude Code", "robot", "#a78bfa", "CLAUDE"),
     card("trams", "Trams", "Prochains passages TCL (Lyon)", "pin", "#35d6bf", "TRAMS"),
@@ -113,6 +113,9 @@ pub const TEMPLATES: &[Template] = &[
     ("Salon", "Horloge, musique, photos et météo", &[("clock", 2), ("media", 2)], &[], &[("+photo", 3), ("+weather", 1)]),
     ("Page vide", "À remplir comme tu veux", &[("clock", 2), ("media", 2)], &[], &[]),
 ];
+
+/// Sous Linux, un modèle fait pour des cartes Windows (jeux, Discord, volumes) n'est pas proposé.
+pub fn offered(t: &Template) -> bool { WIN || !t.4.iter().any(|(k, _)| info(k.trim_start_matches('+')).is_some_and(|c| c.windows_only)) }
 
 /// Ajoute une page tirée d'un modèle, avec les cartes qu'elle demande. Renvoie son numéro.
 pub fn add_page(layout: &mut Value, t: &Template) -> usize {
