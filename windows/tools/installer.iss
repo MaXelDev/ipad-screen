@@ -34,6 +34,8 @@ Name: "claude"; Description: "Afficher l'utilisation de Claude Code (ajoute une 
 Type: filesandordirs; Name: "{app}\dashboard"
 Type: filesandordirs; Name: "{app}\app"
 Type: filesandordirs; Name: "{app}\runtime"
+Type: files; Name: "{group}\iPad Screen - Installer l'app sur l'iPad.lnk"
+Type: files; Name: "{group}\iPad Screen - Relier Discord.lnk"
 
 [Files]
 Source: "{#App}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
@@ -42,9 +44,9 @@ Source: "{#App}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Name: "{group}\iPad Screen"; Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"""; IconFilename: "{app}\icon.ico"
 Name: "{group}\iPad Screen - Arrêter"; Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"" --stop"; IconFilename: "{app}\icon.ico"
 Name: "{group}\iPad Screen - Réglages"; Filename: "{userappdata}\ipad-screen"
-Name: "{group}\iPad Screen - Installer l'app sur l'iPad"; Filename: "{app}\runtime\python.exe"; Parameters: """{app}\ipad_screen.py"" --install-app"; IconFilename: "{app}\icon.ico"
-
-Name: "{group}\iPad Screen - Relier Discord"; Filename: "{app}\runtime\python.exe"; Parameters: """{app}\ipad_screen.py"" --discord"; IconFilename: "{app}\icon.ico"
+; À faire une seule fois : rangés dans Réglages > Outils, pas dans le menu Démarrer
+Name: "{userappdata}\ipad-screen\Outils\Installer l'app sur l'iPad"; Filename: "{app}\runtime\python.exe"; Parameters: """{app}\ipad_screen.py"" --install-app"; IconFilename: "{app}\icon.ico"
+Name: "{userappdata}\ipad-screen\Outils\Relier Discord"; Filename: "{app}\runtime\python.exe"; Parameters: """{app}\ipad_screen.py"" --discord"; IconFilename: "{app}\icon.ico"
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "iPad Screen"; ValueData: """{app}\runtime\pythonw.exe"" ""{app}\ipad_screen.py"" --auto"; Tasks: auto; Flags: uninsdeletevalue
@@ -53,6 +55,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"" --setup"; Flags: runhidden
 Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"""; Description: "Lancer iPad Screen"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\runtime\python.exe"; Parameters: """{app}\ipad_screen.py"" --install-app"; Description: "Installer l'app sur l'iPad (la première fois)"; Flags: postinstall nowait skipifsilent unchecked
 
 Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"" --claude"; Flags: runhidden; Tasks: claude
 

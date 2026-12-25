@@ -173,7 +173,7 @@
       var h = "", i, b;
       for (i = 0; i < v.list.length; i++) { b = v.list[i]; h += '<div class="vx btn" role="button" data-cmd="' + esc(b.id) + '"><svg viewBox="0 0 24 24"><g class="st">' + (SND[b.icon] || ICON.music) + "</g></svg><span>" + esc(b.label) + "</span></div>"; }
       $("v-list").innerHTML = h;
-      txt("v-note", { all: "En vocal : tout le salon entend.", linked: "Toi seul entends. En vocal sur Discord, tout le salon entendra.", me: "Toi seul entends. Pour tes amis : « Relier Discord » dans le menu Démarrer." }[v.to]);
+      txt("v-note", { all: "En vocal : tout le salon entend.", linked: "Toi seul entends. En vocal sur Discord, tout le salon entendra.", me: "Toi seul entends. Pour tes amis : Réglages > Outils > Relier Discord." }[v.to]);
     },
     games: function (list) {
       var h = "", i, g;

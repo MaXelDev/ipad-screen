@@ -40,10 +40,7 @@ def main():
     shutil.rmtree(SITE / "bin", ignore_errors=True)
     for f in FILES:
         (OUT / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(ROOT / f, OUT / f)
-    for f in ("ipad_screen.py", "THIRD-PARTY.md"): shutil.copy2(ROOT / "windows" / f, OUT / f)
-    from PIL import Image
-    Image.open(ROOT / "app/iPadScreen/Resources/Icon-76@2x.png").convert("RGBA").save(
-        OUT / "icon.ico", sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128)])
+    for f in ("ipad_screen.py", "THIRD-PARTY.md", "icon.ico"): shutil.copy2(ROOT / "windows" / f, OUT / f)
     iscc = next(p for p in (Path(os.environ[v]) / d / "ISCC.exe" for v, d in (
         ("LOCALAPPDATA", "Programs/Inno Setup 6"), ("ProgramFiles(x86)", "Inno Setup 6"))) if p.exists())
     subprocess.run([iscc, "/Qp", f"/DVersion={version}", f"/DApp={OUT}", f"/O{DIST}", ROOT / "windows/tools/installer.iss"], check=True)
