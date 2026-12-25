@@ -402,6 +402,7 @@
     var c = defs[id], d = extra[id], b = c && $("b-" + id); if (!c || d === undefined) { return; }
     if (c.type === "gauge") { d = d && d.v != null ? d.v : null; txt("s-" + id, d == null ? "--" : Math.abs(d) < 10 ? Math.round(d * 10) / 10 : Math.round(d)); ring("m-" + id, d == null ? 0 : 100 * d / (c.max || 100)); return; }
     if (!FILL[c.type]) { return; }
+    if (d && d.todo) { b.innerHTML = '<div class="empty">' + esc(d.todo) + '<br>dans iPad Screen Studio</div>'; return; }
     if (!d || d.error) { b.innerHTML = '<div class="empty">Indisponible<br>nouvel essai bientôt</div>'; return; }
     FILL[c.type](c, d, b);
   }

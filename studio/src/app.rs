@@ -119,7 +119,7 @@ impl Studio {
                 ui.label(RichText::new(if self.store.pending() { "Enregistrement…" } else { "Enregistré" }).size(12.0).color(MUTED));
             });
             ui.add_space(4.0);
-            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), if self.eng.on { 82.0 } else { 118.0 }), Sense::hover());
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), if self.eng.on { 96.0 } else { 134.0 }), Sense::hover());
             ui.painter().rect_filled(r, 12.0, FIELD);
             ui.scope_builder(egui::UiBuilder::new().max_rect(r.shrink(12.0)).layout(egui::Layout::top_down(egui::Align::Min)), |ui| {
                 ui.horizontal(|ui| { let (r, _) = ui.allocate_exact_size(vec2(10.0, 16.0), Sense::hover()); ui.painter().circle_filled(r.center(), 4.5, dot); ui.label(RichText::new(t).font(bold(13.0))); });

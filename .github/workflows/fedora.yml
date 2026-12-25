@@ -1,0 +1,64 @@
+# Compile et teste tout sous Fedora, puis prépare l'archive Linux avec le Studio déjà compilé.
+name: Fedora
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fedora:
+    runs-on: ubuntu-latest
+    container: fedora:44
+    env:
+      CARGO_TERM_COLOR: never
+      LANG: C.UTF-8
+    steps:
+      - name: Paquets
+        run: |
+          dnf install -y --setopt=install_weak_deps=False git tar gzip cargo gcc pkgconf \
+            python3 python3-pillow python3-psutil python3-gobject gdk-pixbuf2 libsecret procps-ng util-linux libusbmuxd-utils gstreamer1 gstreamer1-plugins-base \
+            mesa-dri-drivers mesa-vulkan-drivers mesa-libGL mesa-libEGL libxkbcommon libxkbcommon-x11 libX11-xcb libXcursor libXi libXrandr \
+            xorg-x11-server-Xvfb ImageMagick adwaita-sans-fonts liberation-sans-fonts
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            studio/target
+          key: fedora44-${{ hashFiles('studio/Cargo.lock') }}
+      - name: Tests du dashboard
+        run: python3 dashboard/test_dashboard.py
+      - name: Tests du Studio
+        working-directory: studio
+        run: IPAD_STUDIO_SHOTS=/tmp/captures cargo test --locked
+      - name: Studio
+        working-directory: studio
+        run: RUSTFLAGS="--remap-path-prefix=$HOME=~" cargo build --release --locked && ls -la target/release/ipad-studio
+      - name: Installation, puis dashboard et Studio pour de vrai
+        run: |
+          export XDG_RUNTIME_DIR=/tmp/run; mkdir -p -m 700 $XDG_RUNTIME_DIR
+          ./install.sh
+          H="$HOME/.app/ipad-screen/dashboard/studio.py"
+          for a in on off; do python3 "$H" autostart $a; done
+          python3 "$H" engine start | tee /tmp/engine; grep -q true /tmp/engine || { cat ~/.cache/ipaddash.log; exit 1; }
+          xvfb-run -a -s "-screen 0 1440x860x24" bash -c "LIBGL_ALWAYS_SOFTWARE=1 $HOME/.app/ipad-screen/ipad-studio & sleep 12; import -window root /tmp/captures/fedora.png; kill %1"
+          python3 "$H" engine stop | grep -q false
+          cat ~/.cache/ipaddash.log
+      - name: Archive
+        run: |
+          git config --global --add safe.directory "$PWD"
+          V=$(sed -n 's/^version = "\(.*\)"/\1/p' studio/Cargo.toml | head -1); N="ipad-screen-$V"
+          mkdir -p "/tmp/a/$N"; git archive HEAD . ':(exclude)windows' ':(exclude).github' ':(exclude)dashboard/win.py' ':(exclude)dashboard/usbmux.py' ':(exclude)dashboard/discord_rpc.py' ':(exclude)dashboard/sounds.py' ':(exclude)dashboard/test_win.py' ':(exclude)dashboard/*.windows.example.json' | tar x -C "/tmp/a/$N"
+          install -m 755 studio/target/release/ipad-studio "/tmp/a/$N/studio/ipad-studio"
+          tar czf "/tmp/$N-linux.tar.gz" -C /tmp/a "$N"; ls -la /tmp/*.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures
+          path: /tmp/captures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: /tmp/ipad-screen-*-linux.tar.gz

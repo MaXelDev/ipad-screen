@@ -13,7 +13,7 @@ fn repo() -> PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().t
 fn studio(name: &str) -> Harness<'static, Option<Studio>> {
     let d = std::env::temp_dir().join(format!("ipad-studio-ui-{}-{name}", std::process::id())); let _ = fs::remove_dir_all(&d); fs::create_dir_all(&d).unwrap();
     fs::write(d.join("config.json"), "{\"mode\": \"gaming\", \"latitude\": 48.8584, \"longitude\": 2.2945}").unwrap();
-    let mut h = Harness::builder().with_size(Vec2::new(1360.0, 820.0)).build_ui_state(move |ui, st: &mut Option<Studio>| {
+    let mut h = Harness::builder().with_size(Vec2::new(1440.0, 860.0)).build_ui_state(move |ui, st: &mut Option<Studio>| {
         let st = st.get_or_insert_with(|| Studio::new(ui.ctx(), Store::at(d.clone(), repo())));
         st.update(&ui.ctx().clone()); st.draw(ui);
     }, None);
@@ -22,13 +22,30 @@ fn studio(name: &str) -> Harness<'static, Option<Studio>> {
 fn me<'a>(h: &'a mut Harness<'static, Option<Studio>>) -> &'a mut Studio { h.state_mut().as_mut().unwrap() }
 fn row(st: &Studio, r: &str) -> Vec<String> { st.store.now.layout["pages"][st.page][r].as_array().unwrap().iter().map(|c| s(c, "id").to_string()).collect() }
 
+/// Fausse affiche : un ciel en dégradé, une lune et des collines.
+fn poster(sky: [u8; 3], glow: [u8; 3]) -> String {
+    use base64::Engine; use eframe::egui::lerp;
+    let im = image::RgbImage::from_fn(220, 330, |x, y| {
+        let (x, y) = (x as f32, y as f32); let hill = |a: f32, b: f32, h: f32| y > h + (x / a).sin() * b + (x / a * 2.3).cos() * b * 0.4;
+        if hill(31.0, 14.0, 268.0) { return image::Rgb([8, 7, 16]) } if hill(47.0, 22.0, 226.0) { return image::Rgb(sky.map(|c| c / 3 + 8)) }
+        if (x - 150.0).hypot(y - 84.0) < 34.0 { return image::Rgb([250, 244, 232]) }
+        let t = (y / 260.0).min(1.0).powf(1.4); image::Rgb(std::array::from_fn(|i| lerp(sky[i] as f32..=glow[i] as f32, t) as u8))
+    });
+    let mut b = std::io::Cursor::new(vec![]); im.write_to(&mut b, image::ImageFormat::Png).unwrap();
+    format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(b.into_inner()))
+}
+
 /// Données inventées, comme si le dashboard tournait.
 fn fake(st: &mut Studio) {
     for (k, v) in json!({
         "engine": {"ipad": true, "why": "", "win": true}, "stats": {"host": "Mon PC", "cpu": 23, "ram_pct": 41, "temp_c": 58, "gpu_pct": 37, "disk_pct": 52, "net_down_kbs": 2400, "net_up_kbs": 180, "battery": {"pct": 86}}, "weather": {"temp": 7.4}, "ping": {"ms": 14}, "volume": {"pct": 46},
         "now_playing": {"title": "Minuit sous la pluie", "artist": "Lofi Tokyo", "player": "Musique", "pos": 74, "len": 201}, "discord": {"open": true, "rpc": {"status": "ok", "channel": "Salon vocal", "users": [{"name": "Alex", "talk": true}, {"name": "Sam"}, {"name": "Noa"}]}},
-        "quota": {"session": {"used": 34}, "semaine": {"used": 58}}, "games": [{"id": "game-a", "label": "Jeu A", "when": "hier"}, {"id": "game-b", "label": "Jeu B", "when": "il y a 2 j"}, {"id": "game-c", "label": "Jeu C"}, {"id": "game-d", "label": "Jeu D"}], "sounds": {"to": "me", "list": [{"id": "s-1", "label": "Coin-coin"}, {"id": "s-4", "label": "Bravo"}]}
+        "quota": {"session": {"used": 34}, "semaine": {"used": 58}}, "games": [{"id": "game-a", "label": "Néon City", "when": "hier"}, {"id": "game-b", "label": "Abysses", "when": "il y a 2 j"}, {"id": "game-c", "label": "Braise"}, {"id": "game-d", "label": "Nuit d'été"}], "sounds": {"to": "me", "list": [{"id": "s-1", "label": "Coin-coin"}, {"id": "s-4", "label": "Bravo"}]}
     }).as_object().unwrap() { st.eng.data.insert(k.clone(), v.clone()); }
+    static POSTERS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    let l = POSTERS.get_or_init(|| [([18, 10, 60], [230, 60, 150]), ([6, 30, 66], [40, 200, 220]), ([50, 14, 24], [255, 150, 60]), ([20, 16, 50], [120, 90, 250])].map(|(a, b)| poster(a, b)).to_vec());
+    for (g, p) in st.eng.data.get_mut("games").unwrap().as_array_mut().unwrap().iter_mut().zip(l) { g["cover"] = p.as_str().into() }
+    st.eng.data.insert("art".into(), json!({"uri": l[0]}));
     st.eng.on = true;
 }
 
@@ -58,7 +75,7 @@ fn menu_palette_and_drag_and_drop() {
 
 /// Centre d'une carte dans la fenêtre : on la cherche en cliquant dessus.
 fn card(h: &mut Harness<'static, Option<Studio>>, r: &str, i: usize) -> egui::Pos2 {
-    for y in (100..760).step_by(24) { for x in (430..1040).step_by(18) {
+    for y in (100..760).step_by(24) { for x in (450..1110).step_by(18) {
         let p = pos2(x as f32, y as f32); me(h).sel = None; me(h).section = Section::Layout; h.run_steps(1); click(h, p);
         if me(h).sel == Some((r.into(), i)) { return p + Vec2::new(14.0, 10.0) }
     } }
@@ -105,5 +122,26 @@ fn pictures() {
     fs::create_dir_all(&out).unwrap(); let mut h = studio("shots"); fake(me(&mut h));
     for (sec, name, _) in SECTIONS { let st = me(&mut h); st.section = *sec; fake(st); if *sec == Section::Layout { st.sel = Some(("bottom".into(), 0)) } h.run_steps(8); h.render().unwrap().save(out.join(format!("{}.png", crate::model::slug(name)))).unwrap() }
     let st = me(&mut h); st.section = Section::Layout; st.sel = None; for t in 1..crate::model::TEMPLATES.len() - 1 { let st = me(&mut h); st.page = crate::model::add_page(&mut st.store.now.layout, &crate::model::TEMPLATES[t]); fake(st); h.run_steps(8); h.render().unwrap().save(out.join(format!("page-{t}.png"))).unwrap() }
+    // images du README
+    for (n, sec, theme) in [("studio", Section::Layout, 1), ("studio-theme", Section::Theme, 2)] {
+        let mut h = studio(n); let st = me(&mut h); fake(st); st.section = sec; let p = &crate::model::PRESETS[theme]; let mut t = json!({"bg": p.bg, "card": p.card, "text": p.text, "accent": p.accent, "fx": p.fx}); t["vars"] = crate::model::theme_vars(&t); st.store.now.layout["theme"] = t;
+        if sec == Section::Layout { crate::model::add_page(&mut st.store.now.layout, &crate::model::TEMPLATES[2]); st.sel = Some(("bottom".into(), 0)); st.store.save(); }
+        h.run_steps(8); fake(me(&mut h)); h.run_steps(2); let im = image::DynamicImage::ImageRgba8(h.render().unwrap()); im.crop_imm(8, 8, im.width() - 16, im.height() - 16).to_rgb8().save(out.join(format!("doc-{n}.png"))).unwrap();
+    }
     me(&mut h).pick("icon-d", true); h.run_steps(6); h.render().unwrap().save(out.join("pictos.png")).unwrap();
+}
+
+/// Avec un dashboard qui tourne : `IPAD_STUDIO_LIVE=dossier cargo test live`. Change la page et le thème comme à la souris, et vérifie qu'il suit.
+#[test]
+fn live() {
+    let Some(out) = std::env::var_os("IPAD_STUDIO_LIVE").map(PathBuf::from) else { return };
+    let mut h = Harness::builder().with_size(Vec2::new(1440.0, 860.0)).build_ui_state(|ui, st: &mut Option<Studio>| { let st = st.get_or_insert_with(|| Studio::new(ui.ctx(), Store::open())); st.update(&ui.ctx().clone()); st.draw(ui) }, None);
+    let wait = |h: &mut Harness<'static, Option<Studio>>, what: &str, ok: &dyn Fn(&Studio) -> bool| { for _ in 0..200 { h.run_steps(1); if ok(h.state().as_ref().unwrap()) { return } std::thread::sleep(std::time::Duration::from_millis(100)) } panic!("jamais arrivé : {what}") };
+    h.run_steps(2); wait(&mut h, "données", &|s| s.eng.on && s.eng.data.get("games").is_some_and(|g| !g.is_null()) && s.eng.data.contains_key("buttons")); std::thread::sleep(std::time::Duration::from_secs(3));
+    let shot = |h: &mut Harness<'static, Option<Studio>>, n: &str| { h.run_steps(8); h.render().unwrap().save(out.join(n)).unwrap() };
+    shot(&mut h, "live-1.png"); for s in [Section::Buttons, Section::Games, Section::Sounds, Section::System] { me(&mut h).section = s; shot(&mut h, &format!("live-{s:?}.png")) }
+    me(&mut h).section = Section::Theme; h.run_steps(2); h.get_by_label("Tokyo").click(); h.run_steps(2);
+    let st = me(&mut h); st.section = Section::Layout; let n = crate::model::add_page(&mut st.store.now.layout, &crate::model::TEMPLATES[2]); st.page = n;
+    wait(&mut h, "mise en page suivie", &|s| s.eng.data["layout"]["pages"].as_array().unwrap().len() == n + 1 && s.eng.data["layout"]["theme"]["vars"]["--teal"] == "#ff2e97");
+    me(&mut h).eng.press(&format!("page-{}", n + 1)); std::thread::sleep(std::time::Duration::from_secs(2)); shot(&mut h, "live-2.png");
 }

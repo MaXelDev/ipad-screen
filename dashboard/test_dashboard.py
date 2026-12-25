@@ -1,5 +1,5 @@
 """python3 dashboard/test_dashboard.py — vérifie cache, trams et protocole câble (sans réseau ni iPad)."""
-import datetime, json, os, socket, sys, tempfile, threading, time
+import datetime, json, os, socket, subprocess, sys, tempfile, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ["APPDATA"] = os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp()       # jamais les vrais réglages
 import cards, layout, providers, push_cable as p
@@ -67,7 +67,7 @@ u = cards._when("", "20260701T120000Z")[0]; assert u == datetime.datetime(2026, 
 # flux et commandes
 assert cards.feed(b'<rss><channel><title>S</title><item><title>Un &amp; <b>deux</b></title></item></channel></rss>') == ["Un & deux"] and cards.feed(b'<feed xmlns="http://www.w3.org/2005/Atom"><title>S</title><entry><title>A</title></entry></feed>') == ["A"]
 assert cards.command({"cmd": "echo bonjour"}) == {"text": "bonjour"} and cards.gauge({"cmd": "echo libre 41,5 Go"}) == {"v": 41.5} and cards.gauge({"cmd": "echo rien"}) == {"v": None}
-assert "error" in cards.data({"id": "r", "type": "rss", "url": "file:///etc/passwd"}) and "error" in cards.data({"id": "f", "type": "photo", "path": ""})
+assert "error" in cards.data({"id": "r", "type": "rss", "url": "file:///etc/passwd"}) and "error" in cards.data({"id": "f", "type": "photo", "path": "/absent"})
 
 # réglages relus en direct ; un fichier abîmé garde les précédents
 def write(name, text):
@@ -101,4 +101,13 @@ s.sendall(b'{"cmd":"page-2"}\n'); got = {}
 while "page" not in got: got.update(json.loads(f.readline()))
 assert got["page"] == "2" and got["engine"]["ipad"] is False
 f.close(); s.close()
+
+# carte pas encore réglée : un message utile, pas une erreur
+for c in ({"id": "vide", "type": "agenda"}, {"id": "vide", "type": "command"}, {"id": "vide", "type": "photo"}): assert cards.data(c).get("todo"), c["type"]
+
+# assistant du Studio : une réponse JSON par ligne, jamais de secret
+def helper(*a): return subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "studio.py"), *a], capture_output=True, text=True, timeout=60)
+assert json.loads(helper("secret-state", "absent-xyz").stdout) == {"absent-xyz": False}
+assert json.loads(helper("autostart", "state").stdout)["on"] in (True, False) and isinstance(json.loads(helper("apps").stdout), list)
+assert helper("rien").returncode == 2 and helper().returncode == 2
 print("OK")

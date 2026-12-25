@@ -39,7 +39,7 @@ impl Studio {
                 if resp.on_hover_text(model::steps(&b["cmd"]).iter().map(describe).collect::<Vec<_>>().join("\n")).clicked() { *open = i }
             }
             let (r, resp) = ui.allocate_exact_size(size, Sense::hover()); let _ = resp;
-            ui.scope_builder(egui::UiBuilder::new().max_rect(r), |ui| ui.centered_and_justified(|ui| ui.menu_button(RichText::new("+").font(bold(26.0)).color(CYAN), |ui| {
+            ui.new_child(egui::UiBuilder::new().max_rect(r)).scope(|ui| ui.centered_and_justified(|ui| ui.menu_button(RichText::new("+").font(bold(26.0)).color(CYAN), |ui| {
                 ui.set_min_width(220.0);
                 let mut new = None;
                 if ui.button("Une app du PC…").clicked() { new = Some(("App".to_string(), "rocket", json!("@app "))); self.pick(if narrow { "step-l-0" } else { "step-d-0" }, false) }
@@ -149,12 +149,14 @@ impl Studio {
                 let (r, _) = ui.allocate_exact_size(vec2(118.0, 232.0), Sense::hover()); let poster = Rect::from_min_size(r.min, vec2(118.0, 172.0));
                 preview::game_cover(ui, ui.painter(), &mut self.art, g, poster, 12.0, FIELD);
                 look::line(ui.painter(), pos2(r.center().x, poster.bottom() + 11.0), Align2::CENTER_CENTER, &names[i], bold(12.5), TEXT, 114.0);
-                ui.scope_builder(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(r.left(), poster.bottom() + 24.0), r.max)).id_salt(&names[i]), |ui| ui.horizontal(|ui| {
+                // `new_child` : dessiné par-dessus la tuile, sans déplacer la suivante
+                let mut bar = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(r.left(), poster.bottom() + 24.0), r.max)).id_salt(&names[i]));
+                bar.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
                     if ui.add_enabled_ui(i > 0, |ui| self.art.button(ui, "left", "Avant", TEXT)).inner.clicked() { let mut n = names.clone(); n.swap(i, i - 1); order = Some(n) }
                     if self.art.button(ui, "image", "Changer les images", CYAN).clicked() { self.drafts.insert("game".into(), s(g, "id").into()); self.drafts.insert("game-name".into(), names[i].clone()); }
                     if self.art.button(ui, "eyeoff", "Cacher", RED).clicked() { let mut l = strings(&self.store.now.config["games_hidden"]); l.push(names[i].clone()); self.store.now.config["games_hidden"] = json!(l) }
-                }));
+                });
             });
             if let Some(n) = order { self.store.now.config["games_first"] = json!(n) }
             if !strings(&self.store.now.config["games_first"]).is_empty() && plain(ui, "Revenir à l'ordre automatique").clicked() { self.store.now.config["games_first"] = json!([]) }

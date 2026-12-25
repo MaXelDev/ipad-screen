@@ -141,7 +141,8 @@ def events(text, now, days=7):
 
 def agenda(c):
     now, out = datetime.datetime.now(), []
-    urls = providers.secret("ics-" + c["id"]).split()        # une adresse d'agenda privé vaut un mot de passe : coffre-fort
+    try: urls = providers.secret("ics-" + c["id"]).split()
+    except RuntimeError: return {"todo": "Colle le lien de ton agenda"}        # une adresse d'agenda privé vaut un mot de passe : coffre-fort
     for u in urls[:5]: out += events(_get(u).decode("utf-8", "replace"), now, int(c.get("days") or 7))
     names = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
     def day(d):
@@ -160,7 +161,7 @@ def _run(cmd):
     return ""
 
 
-def command(c): return {"text": "\n".join(_run(str(c.get("cmd") or "")).splitlines()[:14])[:1500]}
+def command(c): return {"todo": "Écris ta commande"} if not c.get("cmd") else {"text": "\n".join(_run(str(c.get("cmd") or "")).splitlines()[:14])[:1500]}
 
 
 def gauge(c):
@@ -170,6 +171,7 @@ def gauge(c):
 
 # ---- Photos ----
 def photo(c):
+    if not c.get("path"): return {"todo": "Choisis une image ou un dossier"}
     path = os.path.expandvars(os.path.expanduser(str(c.get("path") or "")))
     files = [path] if os.path.isfile(path) else sorted(f for f in glob.glob(os.path.join(glob.escape(path), "*")) if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))) if path else []
     if not files: raise OSError("aucune image")
