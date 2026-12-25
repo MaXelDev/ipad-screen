@@ -99,6 +99,14 @@ assert calls[:2] == ["AUTHORIZE", "AUTHENTICATE"] and D.state["channel"] == "Min
 assert win.run("@discord mute"); until(lambda: D.state["mute"] and len(D.state["users"]) == 1)
 assert win.run("@discord deaf"); until(lambda: err == ["fermé"])
 assert not win.run("@discord autre")
+# autorisation refusée : dit pourquoi, et une seule demande
+import keyring; keyring.get_password = lambda *a: None; asked = []
+class Refused:
+    def __init__(self, *a): asked.append(1)
+    def run(self): raise PermissionError('Missing "redirect_uri" in request.')
+real = D.Session, D.Pipe; D.Session, D.Pipe = Refused, lambda: None
+before = threading.active_count(); D.start("1", None, "s", lambda: None); until(lambda: D.state == {"status": "refused", "redirect": True})
+until(lambda: threading.active_count() <= before); assert asked == [1]; D.Session, D.Pipe = real
 
 # bruitages : sur Discord en vocal, sinon sur le PC ; fichiers perso listés
 import sounds as B

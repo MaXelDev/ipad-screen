@@ -100,7 +100,8 @@ def link_discord():
     print("""Pour voir ton salon vocal et y jouer des bruitages, Discord demande une application à ton nom (gratuit, 2 minutes).
 
  1. La page de Discord s'ouvre : clique « New Application », donne un nom, valide.
- 2. Menu « OAuth2 » : dans « Redirects », ajoute  http://localhost  puis « Save Changes ».
+ 2. Menu « OAuth2 » : dans « Redirects », clique « Add Redirect », écris  http://localhost
+    puis le bouton vert « Save Changes » en bas. Recharge la page : l'adresse doit encore y être.
  3. Sur cette même page, copie le « Client ID », puis clique « Reset Secret » et copie le « Client Secret ».
 """)
     input("Entrée pour ouvrir la page"); os.startfile("https://discord.com/developers/applications")

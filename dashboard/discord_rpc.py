@@ -62,7 +62,7 @@ class Session:
                 if m.get("evt") == "ERROR": raise PermissionError(m["data"].get("message", "refus"))
                 return m.get("data") or {}
             self.early.append(m)
-        raise Closed
+        raise TimeoutError
 
     def token(self, **form):
         d = urllib.parse.urlencode(dict(client_id=self.cid, client_secret=self.secret(), **form)).encode()
@@ -167,6 +167,8 @@ def start(client_id, get_secret, service, changed):
                          lambda: keyring.get_password(service, "discord_refresh_token")).run()
             except Closed: set_state(status="closed")
             except Exception as e:
-                print("Discord :", type(e).__name__, e if isinstance(e, (PermissionError, urllib.error.HTTPError)) else ""); set_state(status="refused"); time.sleep(110)
+                print("Discord :", type(e).__name__, e if isinstance(e, (PermissionError, urllib.error.HTTPError)) else ""); set_state(status="refused", redirect="redirect_uri" in str(e))
+                if not keyring.get_password(service, "discord_refresh_token"): return      # jamais autorisé : ne pas redemander en boucle
+                time.sleep(110)
             time.sleep(10)
     set_state(status="closed"); threading.Thread(target=loop, daemon=True).start()
