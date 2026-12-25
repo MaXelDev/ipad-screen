@@ -50,7 +50,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$PWD"
           V=$(sed -n 's/^version = "\(.*\)"/\1/p' studio/Cargo.toml | head -1); N="ipad-screen-$V"
-          mkdir -p "/tmp/a/$N"; git archive HEAD . ':(exclude)windows' ':(exclude).github' ':(exclude)dashboard/win.py' ':(exclude)dashboard/usbmux.py' ':(exclude)dashboard/discord_rpc.py' ':(exclude)dashboard/sounds.py' ':(exclude)dashboard/games.py' ':(exclude)dashboard/art.py' ':(exclude)dashboard/test_win.py' ':(exclude)dashboard/*.windows.example.json' | tar x -C "/tmp/a/$N"
+          mkdir -p "/tmp/a/$N"; git archive HEAD . ':(exclude)windows' ':(exclude).github' ':(exclude)dashboard/win.py' ':(exclude)dashboard/usbmux.py' ':(exclude)dashboard/games.py' ':(exclude)dashboard/art.py' ':(exclude)dashboard/test_win.py' ':(exclude)dashboard/*.windows.example.json' | tar x -C "/tmp/a/$N"
           install -m 755 studio/target/release/ipad-studio "/tmp/a/$N/studio/ipad-studio"
           tar czf "/tmp/$N-linux.tar.gz" -C /tmp/a "$N"; ls -la /tmp/*.tar.gz
       - uses: actions/upload-artifact@v4

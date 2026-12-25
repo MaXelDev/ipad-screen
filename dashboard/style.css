@@ -221,7 +221,7 @@ h2 .end, h2 .ping { text-transform: none; }
 .tm { text-align: center; } .tm b { display: block; margin: 14px 0 4px; font-size: 68px; line-height: 76px; font-weight: 200; font-variant-numeric: tabular-nums; } .tm .bar { margin: 12px 24px 18px; } .tm .line { -webkit-justify-content: center; justify-content: center; } .tm .round { margin: 0 7px; }
 .k-timer .big svg { fill: currentColor; stroke: none; }
 .ring1 b { -webkit-animation: blink .5s ease-in-out infinite alternate; animation: blink .5s ease-in-out infinite alternate; color: var(--red); }
-.vx .ico { position: static; display: block; width: 40px; height: 40px; margin: -4px auto 6px; } .k-launcher .body { overflow-x: hidden; } .k-launcher .vlist { height: auto; }
+.vx .ico { position: static; display: block; width: 40px; height: 40px; margin: -4px auto 6px; } .k-launcher .body { overflow-x: hidden; } .k-launcher .vlist { height: auto; } #c-sounds .vx { width: 105px; }
 
 /* --- Ambiance : quelques éléments déplacés par la carte graphique, jamais sur batterie --- */
 #fx { position: fixed; top: 0; left: 0; width: 1024px; height: 768px; z-index: 5; overflow: hidden; pointer-events: none; } .huge #fx { display: none; }

@@ -231,8 +231,9 @@
       var h = "", i, b;
       mark($("game"), "hassnd", true);
       for (i = 0; i < v.list.length; i++) { b = v.list[i]; h += '<div class="vx btn" role="button" data-cmd="' + esc(b.id) + '"><svg viewBox="0 0 24 24"><g class="st">' + (SND[b.icon] || ICON.music) + "</g></svg><span>" + esc(b.label) + "</span></div>"; }
-      $("v-list").innerHTML = h;
-      txt("v-note", { all: "En vocal : tout le salon entend.", linked: "Toi seul entends. En vocal sur Discord, tout le salon entendra.", me: "Toi seul entends. Pour tes amis : Réglages > Outils > Relier Discord." }[v.to]);
+      $("v-list").innerHTML = $("s-list").innerHTML = h;
+      i = { all: "En vocal : tout le salon entend.", linked: "Toi seul entends. En vocal sur Discord, tout le salon entendra.", me: "Toi seul entends. Pour tes amis : relie Discord dans iPad Screen Studio." }[v.to];
+      txt("v-note", i); txt("s-note", i);
     },
     games: function (list) {
       var h = "", i, g;
@@ -305,7 +306,7 @@
   }
 
   // ---- Mise en page : les cartes sont déplacées de la réserve aux rangées. Tailles en pixels, comme dans l'aperçu du Studio.
-  var IDS = { games: "game", trams: "c-trams", notion: "c-notion", mail: "c-mail" }, W = 996, H = 740, GAP = 12;
+  var IDS = { games: "game", trams: "c-trams", notion: "c-notion", mail: "c-mail", sounds: "c-sounds" }, W = 996, H = 740, GAP = 12;
   var STAT = { cpu: ["CPU", "%", "cyan"], ram: ["RAM", "%", "purple"], temp: ["TEMP", "°C", "amber"], gpu: ["GPU", "%", "green"], disk: ["DISQUE", "%", "pink"], battery: ["BATTERIE", "%", "green"], ping: ["PING", "ms", "teal"] };
   function card(row, id) { return $(row === "stats" && !defs[id] ? "st-" + id : defs[id] ? "k-" + id : IDS[id] || id); }
   function gauge(id, el, name, unit, color) {

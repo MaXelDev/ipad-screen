@@ -10,9 +10,10 @@ import base64, colorsys, hmac, importlib, io, json, os, queue, re, secrets, sign
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_embedded, cards, claude_usage, cube, layout, providers, server  # server.stats() lit /proc ; providers pour le reste
+import build_embedded, cards, claude_usage, cube, discord_rpc, layout, providers, server, sounds  # server.stats() lit /proc ; providers pour le reste
 WIN, system = providers.WIN, providers.system
-if WIN: import discord_rpc, games, sounds, usbmux, win
+if WIN: import games, usbmux, win
+voice = games if WIN else system                          # Discord sans configuration : ouvert, en vocal, volume
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 5902
 SCREEN = "exec python3 '%s' >>\"$HOME/.cache/ipadscreen.log\" 2>&1" % os.path.join(HERE, "..", "pc-pipeline", "second_screen.py")
@@ -139,7 +140,7 @@ def artwork(np):
 
 
 def discord():
-    d = games.discord()
+    d = voice.discord()
     if d["open"]: d["rpc"] = discord_rpc.state
     return d
 
@@ -153,8 +154,8 @@ def sprite():
 
 
 # nom -> mesure. Rapides : à chaque passage ; lentes : chacune dans son fil. Seules celles de la mise en page sont lues.
-FAST = {"stats": server.stats, "now_playing": now_playing, "volume": system.volume, "cube": cube.state, "mic": system.mic}
-if WIN: FAST.update(playing=games.playing, games=games.library, discord=discord, sounds=sounds.state)
+FAST = {"stats": server.stats, "now_playing": now_playing, "volume": system.volume, "cube": cube.state, "mic": system.mic, "discord": discord, "sounds": sounds.state}
+if WIN: FAST.update(playing=games.playing, games=games.library)
 SLOW = {"weather": providers.weather, "transport": providers.transport, "notion": providers.notion, "mail": providers.mail, "ping": server.ping,
         "quota": lambda: providers.quota() if providers.CFG.get("quota_cmd") else claude_usage.usage()}
 
@@ -262,8 +263,8 @@ class Link:
         if box and box[1] in LAYOUT["cards"]:
             if cards.toggle(LAYOUT["cards"][box[1]], int(box[2])): self.send({"ack": aid}, force=True); WAKE.set()
             return
-        cmd = SCREEN if aid == "screen" and not WIN else ACTIONS.get(aid) or cards.ACTIONS.get(aid) or (
-            WIN and (games.ACTIONS.get(aid) or games.ACTIONS_DISCORD.get(aid) or (aid.startswith("s-") and "@sound " + aid)))   # « screen » : l'app passe en 2e écran, lancer l'émetteur
+        cmd = SCREEN if aid == "screen" and not WIN else ACTIONS.get(aid) or cards.ACTIONS.get(aid) or voice.ACTIONS_DISCORD.get(aid) or (
+            "@sound " + aid if aid.startswith("s-") else WIN and games.ACTIONS.get(aid))   # « screen » : l'app passe en 2e écran, lancer l'émetteur
         if self.studio and re.fullmatch(r"page-\d", aid): cmd = "@page " + aid[5:]
         if not cmd:
             print("appui ignoré (inconnu)"); return
@@ -354,9 +355,9 @@ def main():
     sys.stdout.reconfigure(line_buffering=True)
     if not WIN: signal.signal(signal.SIGUSR1, shot)
     settings(); workers()
-    if WIN and providers.CFG.get("discord_client_id"):
-        discord_rpc.start(providers.CFG["discord_client_id"], lambda: providers.secret("discord_client_secret"), providers.CFG["secrets_service"], WAKE.set)
-    if WIN: sounds.start()
+    if providers.CFG.get("discord_client_id"):
+        discord_rpc.start(providers.CFG["discord_client_id"], lambda: providers.secret("discord_client_secret"), providers.CFG.get("secrets_service") or "ipad-screen", WAKE.set)
+    sounds.start()
     for f in (cable, studio_door): threading.Thread(target=f, daemon=True).start()
     while True:                         # mesures et relecture des réglages, dans le fil principal
         if not ACTIVE.wait(2): refresh_settings(); continue

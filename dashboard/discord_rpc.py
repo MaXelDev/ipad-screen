@@ -1,7 +1,8 @@
 """Salon vocal Discord : qui est là, qui parle, couper micro et casque. Facultatif.
 Passe par l'accès local officiel de Discord (RPC). Il faut une application Discord personnelle :
 "discord_client_id" dans config.json et le secret `discord_client_secret` (voir README)."""
-import ctypes, json, msvcrt, queue, struct, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import json, os, queue, select, socket, struct, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+if os.name == "nt": import ctypes, msvcrt
 
 SCOPES, REDIRECT = ["rpc", "rpc.voice.read", "rpc.voice.write"], "http://localhost"
 sounds = []                        # soundboard des serveurs
@@ -35,15 +36,50 @@ class Pipe:
             b += d
         return b
 
-    def recv(self):
-        """Prochain message, ou None s'il n'y a rien."""
+    def ready(self):
         n = ctypes.c_uint32()
         if not ctypes.windll.kernel32.PeekNamedPipe(self.h, None, 0, None, ctypes.byref(n), None): raise Closed
-        if n.value < 8: return None
+        return n.value >= 8
+
+    def recv(self):
+        """Prochain message, ou None s'il n'y a rien."""
+        if not self.ready(): return None
         op, size = struct.unpack("<II", self._read(8)); m = json.loads(self._read(size) or b"{}")
         if op == 2: raise Closed
         if op == 3: self.send(4, m); return None
         return m
+
+
+class Socket(Pipe):
+    """Le même accès sous Linux : une socket, à un autre endroit si Discord vient de Flatpak ou de Snap.
+    Seuls les dossiers de Discord lui-même : une autre app isolée pourrait se faire passer pour lui."""
+    def __init__(self, path=None):
+        run = os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid(); ids = ("com.discordapp.Discord", "com.discordapp.DiscordCanary")
+        for d in [run, *(run + "/app/" + i for i in ids), *(run + "/.flatpak/" + i + "/xdg-run" for i in ids), run + "/snap.discord"]:
+            for p in [path] if path else ["%s/discord-ipc-%d" % (d, n) for n in range(10)]:
+                self.f = socket.socket(socket.AF_UNIX); self.f.settimeout(10)
+                try: self.f.connect(p); return
+                except OSError: self.f.close()
+        raise Closed
+
+    def send(self, op, obj):
+        b = json.dumps(obj).encode()
+        try: self.f.sendall(struct.pack("<II", op, len(b)) + b)
+        except OSError: raise Closed from None
+
+    def _read(self, n):
+        b = b""
+        while len(b) < n:
+            try: d = self.f.recv(n - len(b))
+            except OSError: d = b""
+            if not d: raise Closed
+            b += d
+        return b
+
+    def ready(self): return bool(select.select([self.f], [], [], 0)[0])
+
+
+if os.name != "nt": Pipe = Socket
 
 
 class Session:
@@ -174,7 +210,8 @@ def play(sound, guild):
 def start(client_id, get_secret, service, changed):
     """Fil de fond : se reconnecte quand Discord s'ouvre."""
     global _changed
-    import keyring
+    if os.name == "nt": import keyring
+    else: import linux as keyring                      # mêmes fonctions, avec le trousseau de GNOME
     _changed = changed
     def loop():
         while True:

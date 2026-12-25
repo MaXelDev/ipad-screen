@@ -46,9 +46,26 @@ def secret_set(name):
         else:
             try: keyring.delete_password(_service(), name)
             except keyring.errors.PasswordDeleteError: pass
-    elif value: subprocess.run(["secret-tool", "store", "--label", "iPad Screen " + name, "service", _service(), "key", name], input=value.encode(), check=True, timeout=60)
-    else: subprocess.run(["secret-tool", "clear", "service", _service(), "key", name], timeout=30)
+    else:
+        import linux
+        if value: linux.set_password(_service(), name, value)
+        else: linux.delete_password(_service(), name)
     say({"ok": True})
+
+
+def discord(cid):
+    """Relie l'application Discord de l'utilisateur (Linux ; sous Windows : ipad_screen.py --discord). Le secret arrive par l'entrée standard."""
+    import discord_rpc, linux, providers
+    value, cid = sys.stdin.buffer.read().decode("utf-8").strip(), cid.strip()
+    if not (cid.isdigit() and 15 < len(cid) < 25): return say({"error": "Ce n'est pas un Client ID : c'est une longue suite de chiffres."})
+    if not value: return say({"error": "Il manque le Client Secret."})
+    problem = discord_rpc.check(cid, value)
+    if problem: return say({"error": problem})
+    linux.set_password(_service(), "discord_client_secret", value); linux.delete_password(_service(), "discord_refresh_token")      # autorisation d'une ancienne application
+    c, path = providers.load("config"), os.path.join(providers.DATA, "config.json"); c["discord_client_id"] = cid; c.setdefault("secrets_service", _service())
+    os.makedirs(providers.DATA, exist_ok=True)
+    with open(path + ".tmp", "w", encoding="utf-8") as f: json.dump(c, f, indent=2, ensure_ascii=False)
+    os.replace(path + ".tmp", path); engine("restart")
 
 
 def geocode(text):
@@ -120,7 +137,7 @@ def claude(what):
 def main(a):
     one = a[1] if len(a) > 1 else ""
     todo = {"apps": apps, "icons": lambda: icons(a[1:]), "secret-state": lambda: secret_state(a[1:]), "secret-set": lambda: secret_set(one), "geocode": lambda: geocode(one),
-            "engine": lambda: engine(one), "autostart": lambda: autostart(one), "claude": lambda: claude(one)}
+            "engine": lambda: engine(one), "autostart": lambda: autostart(one), "claude": lambda: claude(one), "discord": lambda: discord(one)}
     if not a or a[0] not in todo: print(__doc__); return 2
     try: todo[a[0]]()
     except Exception as e: say({"error": type(e).__name__ + (" : " + str(e) if a[0] != "secret-set" else "")}); return 1

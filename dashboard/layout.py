@@ -5,14 +5,14 @@ import providers
 
 ROWS = ("top", "stats", "bottom")
 # carte fournie -> données à demander
-BUILTIN = {"clock": ("weather",), "media": ("now_playing", "art", "volume"), "games": ("playing", "games", "sounds"), "discord": ("discord",),
+BUILTIN = {"clock": ("weather",), "media": ("now_playing", "art", "volume"), "games": ("playing", "games", "sounds"), "discord": ("discord",), "sounds": ("sounds",),
            "claude": ("quota", "cube"), "trams": ("transport",), "notion": ("notion",), "mail": ("mail",)}
 STATS = {"cpu": (), "ram": (), "temp": (), "gpu": (), "disk": (), "net": ("ping",), "ping": ("ping",), "battery": ()}
 # carte créée par l'utilisateur -> réglages que l'iPad a le droit de voir (jamais une commande, une adresse ni un dossier)
 TYPES = {"note": (), "weather": (), "agenda": (), "rss": (), "countdown": ("events",), "command": ("big",), "photo": (), "procs": (), "mixer": (),
          "graph": ("curves",), "timer": ("work", "rest"), "launcher": (), "gauge": ("unit", "max")}
 LOCAL = ("graph", "timer", "countdown", "launcher")       # l'iPad se débrouille seul, rien à lui envoyer ensuite
-WINDOWS_ONLY = {"games", "discord", "mixer"}
+WINDOWS_ONLY = {"games"}
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 IDENT = re.compile(r"[a-z0-9-]{1,40}")
 

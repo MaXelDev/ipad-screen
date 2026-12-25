@@ -1,18 +1,21 @@
-"""Bruitages (Windows). En vocal et avec Discord relié : passe par le soundboard de Discord, tout le salon entend.
+"""Bruitages. En vocal et avec Discord relié : passe par le soundboard de Discord, tout le salon entend.
 Sinon : joué sur ce PC seulement. Les sons par défaut de Discord sont pris sur son serveur au premier usage, jamais fournis ici.
-Tes sons : fichiers .mp3 ou .wav dans %APPDATA%\\ipad-screen\\sons."""
-import ctypes, os, pathlib, queue, re, threading, urllib.request
-import discord_rpc, win
+Tes sons : fichiers .mp3 ou .wav (Linux : .ogg, .opus et .flac aussi) dans le dossier « sons » des réglages."""
+import os, pathlib, queue, re, shutil, subprocess, threading, urllib.request
+import discord_rpc, providers
+WIN = providers.WIN
+if WIN: import ctypes
 
-FOLDER = os.path.join(win.DATA, "sons")
-CACHE = os.path.join(win.DATA, "cache")
+FOLDER = os.path.join(providers.DATA, "sons")
+CACHE = os.path.join(providers.DATA, "cache")
+KINDS = (".mp3", ".wav") if WIN else (".mp3", ".wav", ".ogg", ".opus", ".flac")
 URL = "https://cdn.discordapp.com/soundboard-sounds/%s"
 DEFAULTS = (("2", "PHAAAA"), ("7", "Ba dum tss"), ("5", "Trombone"), ("1", "Coin-coin"), ("3", "Grillons"), ("4", "Bravo"))
 _play, _known = queue.Queue(), {}
 
 
 def _mine():
-    try: return sorted(f for f in os.listdir(FOLDER) if f.lower().endswith((".mp3", ".wav")))
+    try: return sorted(f for f in os.listdir(FOLDER) if f.lower().endswith(KINDS))
     except OSError: return []
 
 
@@ -76,6 +79,18 @@ def _player():
         except Exception as e: print("bruitage :", type(e).__name__, e)
 
 
+def _player_linux():
+    """PipeWire lit tous ces formats. Un nouveau son remplace le précédent."""
+    now = None
+    while True:
+        p = _play.get()
+        if now and now.poll() is None: now.terminate()
+        if now: now.wait()
+        cmd = next((c for c in (["pw-play"], ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet"]) if shutil.which(c[0])), None)
+        if not cmd: print("bruitage : installe pipewire-utils"); now = None; continue
+        now = subprocess.Popen([*cmd, p], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def play(aid):
     s = _known.get(aid) or (listing() and _known.get(aid))
     if not s: return False
@@ -85,4 +100,4 @@ def play(aid):
 
 def start():
     os.makedirs(FOLDER, exist_ok=True)
-    threading.Thread(target=_player, daemon=True).start()
+    threading.Thread(target=_player if WIN else _player_linux, daemon=True).start()

@@ -1,6 +1,6 @@
 """Tout ce qui est propre à Linux (GNOME) : apps installées, logos, volume, commandes « @ » des boutons, programmes ouverts.
 Mêmes noms que win.py : le reste du dashboard ne fait pas la différence."""
-import configparser, glob, io, os, re, shutil, subprocess, time
+import configparser, glob, io, json, os, re, shutil, subprocess, time
 
 QUIET = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
 HOME = os.path.expanduser("~")
@@ -71,6 +71,57 @@ def volume(): return _wp("@DEFAULT_AUDIO_SINK@")
 def mic(): m = _wp("@DEFAULT_AUDIO_SOURCE@"); return {"muted": m["muted"]} if m else None
 
 
+def _streams(kind):
+    """[(app, flux)] de PipeWire. kind : sink-inputs (ce qui joue) ou source-outputs (ce qui écoute le micro)."""
+    out = []
+    for s in json.loads(_out("pactl", "--format=json", "list", kind) or "[]"):
+        p = s.get("properties", {}); name, exe = p.get("application.name", ""), p.get("application.process.binary", "")
+        if exe and (not name or name.startswith(("WEBRTC", "Chromium", "ALSA plug-in"))): name = exe          # Discord et les apps Electron ne disent pas leur nom
+        if name and name not in ("pw-play", "ffplay"): out.append((name, s))
+    return out
+
+
+def app_volumes():
+    """[(app, volume, muet)] de ce qui fait du son en ce moment."""
+    out = {}
+    for name, s in _streams("sink-inputs"):
+        vols = [int(v["value_percent"].rstrip("% ")) for v in s.get("volume", {}).values()]
+        if vols: out.setdefault(name, (name, max(vols), bool(s.get("mute"))))
+    return sorted(out.values(), key=lambda v: v[0].lower())
+
+
+def _app_volume(app, step):
+    found = [s for name, s in _streams("sink-inputs") if name.lower() == app.lower()]
+    for s in found:
+        if step == "mute": _ok("pactl", "set-sink-input-mute", str(s["index"]), "toggle"); continue
+        now = max(int(v["value_percent"].rstrip("% ")) for v in s["volume"].values())
+        _ok("pactl", "set-sink-input-volume", str(s["index"]), "%d%%" % min(max(100, now), max(0, now + int(step))))
+    return bool(found)
+
+
+# ---- Discord, sans configuration ----
+ACTIONS_DISCORD = {"dopen": "@app Discord", "dvdown": "@volume Discord -10", "dvup": "@volume Discord +10", "dmute": "@discord mute", "ddeaf": "@discord deaf"}
+def _running(name):
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            with open("/proc/%s/comm" % pid) as f:
+                if f.read().strip() == name: return True
+        except OSError: continue
+    return False
+
+
+def discord():
+    """Ouvert ? En vocal (il écoute le micro) ? Son volume, s'il joue quelque chose."""
+    if not _running("Discord"): return {"open": False, "voice": False, "vol": None}
+    return {"open": True, "voice": any(n == "Discord" for n, _ in _streams("source-outputs")), "vol": next((v for n, v, _ in app_volumes() if n == "Discord"), None)}
+
+
+# ---- Trousseau GNOME (mêmes noms que le module keyring de Windows) ----
+def get_password(service, key): return _out("secret-tool", "lookup", "service", service, "key", key).strip() or None
+def set_password(service, key, value): subprocess.run(["secret-tool", "store", "--label", "iPad Screen " + key, "service", service, "key", key], input=value.encode(), check=True, timeout=60)
+def delete_password(service, key): subprocess.run(["secret-tool", "clear", "service", service, "key", key], timeout=30)
+
+
 # ---- Programmes ouverts ----
 def _stat(pid):
     """(nom, temps processeur, date de lancement en tics, mémoire en Mo)"""
@@ -98,7 +149,7 @@ def pictures(): return _out("xdg-user-dir", "PICTURES") if shutil.which("xdg-use
 
 def run(cmd):
     """Une commande de buttons.json, ou une liste. False si elle n'a pas pu être lancée.
-    @app Nom · @open adresse-ou-fichier · @media play|next|prev · @volume +5|-5|mute · @mic · @capture · @captures · @lock · sinon commande shell."""
+    @app Nom · @open adresse-ou-fichier · @media play|next|prev · @volume [app] +5|-5|mute · @mic · @capture · @captures · @lock · @sound s-2 · @discord mute|deaf · sinon commande shell."""
     if isinstance(cmd, list): return all([run(c) for c in cmd])
     name, _, arg = cmd.partition(" "); arg = arg.strip()
     go = lambda *c: bool(subprocess.Popen(c, start_new_session=True, cwd=HOME, **QUIET))
@@ -109,12 +160,16 @@ def run(cmd):
     if name == "@open": return go("xdg-open", os.path.expandvars(os.path.expanduser(arg)))
     if name == "@media": return _ok("playerctl", {"play": "play-pause", "next": "next", "prev": "previous"}[arg])
     if name == "@volume":
+        app, _, step = arg.rpartition(" ")
+        if app: return _app_volume(app, step)
         if arg == "mute": return _ok("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle")
         n = int(arg); return _ok("wpctl", "set-volume", "-l", "1.5", "@DEFAULT_AUDIO_SINK@", "%d%%%s" % (abs(n), "+" if n > 0 else "-"))
     if name == "@mic": return _ok("wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle")
     if name == "@capture":                                   # portail de GNOME : silencieux, dans le dossier Images
         return _ok("gdbus", "call", "--session", "--dest", "org.freedesktop.portal.Desktop", "--object-path", "/org/freedesktop/portal/desktop",
                    "--method", "org.freedesktop.portal.Screenshot.Screenshot", "", "{'interactive': <false>}")
+    if name == "@sound": import sounds; return sounds.play(arg)
+    if name == "@discord": import discord_rpc; return discord_rpc.toggle(arg)
     if name == "@captures": return go("xdg-open", pictures())
     if name == "@lock": return _ok("loginctl", "lock-session")
     if name.startswith("@"): print("commande absente sous Linux :", name); return False

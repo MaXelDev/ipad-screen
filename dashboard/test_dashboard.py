@@ -47,8 +47,8 @@ raw = {"pages": [{"id": "p", "top": ["clock", "clock", "games", "cpu", "zzz", No
        "theme": {"vars": {"--bg": "#010203", "--x": "url(http://x)", "body": "#010203", "--r": "8px", "--card": "rgba(1,2,3,.5)"}, "fx": "?"}, "night": {"on": True, "from": "23:00", "to": "7:00"}}
 lay = W(raw); g = lay["pages"][0]
 assert [c["id"] for c in g["top"]] == ["clock"] and [c["id"] for c in g["stats"]] == ["cpu", "j"] and g["bottom"][0] == {"id": "memo", "size": 3} and g["bottom"][2] == {"id": "c", "size": 2, "color": "#ff0000", "title": "T"}
-assert layout.used(W({"pages": [{"bottom": ["games", "discord", "notion"]}]}, False)) == {"notion"} and "games" not in p.FAST
-assert "discord" not in layout.used(W(raw, False)) and set(lay["cards"]) == {"memo", "c", "j", "rac"}
+assert layout.used(W({"pages": [{"bottom": ["games", "discord", "sounds", "notion"]}]}, False)) == {"discord", "sounds", "notion"} and "games" not in p.FAST
+assert "games" not in layout.used(W(raw, False)) and set(lay["cards"]) == {"memo", "c", "j", "rac"}
 v = layout.view(lay, p.menu); assert "secret" not in json.dumps(v) and v["theme"]["vars"] == {"--bg": "#010203", "--r": "8px", "--card": "rgba(1,2,3,.5)"} and v["night"] is None and p.ACTIONS.pop("z1") == "secret"
 assert layout.sources(lay) == {"stats", "weather", "discord"}
 # notes : cases cochées sur l'iPad, gardées à part
@@ -111,4 +111,54 @@ def helper(*a): return subprocess.run([sys.executable, os.path.join(os.path.dirn
 assert json.loads(helper("secret-state", "absent-xyz").stdout) == {"absent-xyz": False}
 assert json.loads(helper("autostart", "state").stdout)["on"] in (True, False) and isinstance(json.loads(helper("apps").stdout), list)
 assert helper("rien").returncode == 2 and helper().returncode == 2
+# Linux : volumes par app, bruitages, Discord (faux serveur sur une socket)
+import linux, sounds as B, discord_rpc as D, struct
+stream = lambda i, name, exe, vol, mute=False: {"index": i, "mute": mute, "volume": {"front-left": {"value_percent": "%d%%" % vol}, "front-right": {"value_percent": "%d%%" % vol}}, "properties": {"application.name": name, "application.process.binary": exe}}
+lists, done = {"sink-inputs": [stream(7, "WEBRTC VoiceEngine", "Discord", 95), stream(8, "Firefox", "firefox", 40, True), stream(9, "pw-play", "pw-play", 100)], "source-outputs": [stream(3, "WEBRTC VoiceEngine", "Discord", 100)]}, []
+real = linux._out, linux._ok, linux._running
+linux._out = lambda *c: json.dumps(lists[c[-1]]); linux._ok = lambda *c: done.append(c) or True; linux._running = lambda n: True
+assert linux.app_volumes() == [("Discord", 95, False), ("Firefox", 40, True)] and linux.discord() == {"open": True, "voice": True, "vol": 95}
+assert linux.run("@volume Discord +10") and done.pop()[-1] == "100%" and linux.run("@volume firefox mute") and done.pop()[-3:] == ("set-sink-input-mute", "8", "toggle") and not linux.run("@volume Absente -10")
+lists["sink-inputs"][1]["volume"] = {"mono": {"value_percent": "117%"}}; assert linux.run("@volume Firefox +10") and done.pop()[-1] == "117%"; lists["sink-inputs"][1] = stream(8, "Firefox", "firefox", 40, True)
+assert linux.run("@volume mute") and done.pop()[0] == "wpctl" and [a["n"] for a in cards.mixer({})["apps"]] == ["Discord", "Firefox"] and cards.ACTIONS["mix-firefox-down"] == "@volume Firefox -10"
+linux._running = lambda n: False; assert linux.discord()["open"] is False; linux._out, linux._ok, linux._running = real
+played = []; B._play.put = played.append; B.path = lambda i: "son" + i
+os.makedirs(B.FOLDER); [open(os.path.join(B.FOLDER, f), "w").close() for f in ("Mon Rire.ogg", "note.txt")]
+assert B.state()["to"] == "me" and [x["label"] for x in B.listing()][-1] == "Mon Rire" and len(B.listing()) == 7
+assert linux.run("@sound s-2") and linux.run("@sound s-f-mon-rire-ogg") and not linux.run("@sound s-999") and played[0] == "son2" and played[1].endswith("Mon Rire.ogg")
+run = tempfile.mkdtemp(); os.environ["XDG_RUNTIME_DIR"] = run
+try: D.Pipe(); assert False
+except D.Closed: pass
+os.makedirs(run + "/app/com.discordapp.Discord"); srv = socket.socket(socket.AF_UNIX); srv.bind(run + "/app/com.discordapp.Discord/discord-ipc-0"); srv.listen(); calls, muted = [], [False]
+person = lambda i, n, m=False: {"user": {"id": i, "username": n}, "nick": n, "voice_state": {"self_mute": m}}
+def fake_discord():
+    c = srv.accept()[0]; f = c.makefile("rb")
+    def say(o): b = json.dumps(o).encode(); c.sendall(struct.pack("<II", 1, len(b)) + b)
+    while True:
+        h = f.read(8)
+        if len(h) < 8: return
+        op, n = struct.unpack("<II", h); m = json.loads(f.read(n))
+        if op == 0: say({"cmd": "DISPATCH", "evt": "READY"}); continue
+        calls.append((m["cmd"], m["args"])); d = {}
+        if m["cmd"] == "AUTHORIZE": assert m["args"]["response_type"] == "code" and "redirect_uri" not in m["args"]; d = {"code": "c"}
+        if m["cmd"] == "GET_SELECTED_VOICE_CHANNEL": d = {"id": "7", "name": "Mine", "voice_states": [person("1", "Léa"), person("2", "Tom", True)]}
+        if m["cmd"] == "GET_SOUNDBOARD_SOUNDS": d = [{"sound_id": "55", "guild_id": "9", "name": "Serveur"}]
+        if m["cmd"] == "SET_VOICE_SETTINGS": muted[0] = m["args"]["mute"]
+        if "VOICE_SETTINGS" in m["cmd"]: d = {"mute": muted[0], "deaf": False}
+        say({"cmd": m["cmd"], "nonce": m["nonce"], "data": d})
+        if m["cmd"] == "SUBSCRIBE" and m["evt"] == "SPEAKING_STOP": say({"evt": "SPEAKING_START", "data": {"user_id": "1"}})
+        if m["cmd"] == "PLAY_SOUNDBOARD_SOUND": c.shutdown(socket.SHUT_RDWR); return      # Discord se ferme
+threading.Thread(target=fake_discord, daemon=True).start()
+D.Session.token = lambda self, **f: "jeton-" + f["grant_type"]
+def until(test):
+    end = time.time() + 5
+    while not test(): assert time.time() < end, D.state; time.sleep(.02)
+over = []
+def go():
+    try: D.Session(D.Pipe(), "1", None, None, lambda: None).run()
+    except D.Closed: over.append(1)
+threading.Thread(target=go, daemon=True).start()
+until(lambda: D.state.get("users") and D.state["users"][0]["talk"]); assert D.state["channel"] == "Mine" and [u["mute"] for u in D.state["users"]] == [False, True]
+assert linux.run("@discord mute"); until(lambda: D.state["mute"]); assert not linux.run("@discord autre")
+assert B.state()["to"] == "all" and B.listing()[-1]["label"] == "Serveur" and linux.run("@sound s-55"); until(lambda: over); assert calls[-1] == ("PLAY_SOUNDBOARD_SOUND", {"guild_id": "9", "sound_id": "55"}) and len(played) == 2
 print("OK")

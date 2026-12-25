@@ -10,6 +10,9 @@ fn strings(v: &Value) -> Vec<String> { v.as_array().into_iter().flatten().filter
 fn same(a: &str, b: &str) -> bool { let p = |t: &str| t.chars().filter(|c| c.is_alphanumeric()).flat_map(|c| c.to_lowercase()).collect::<String>(); p(a) == p(b) }
 fn file_name(p: &str) -> String { Path::new(p).file_stem().map_or(String::new(), |n| n.to_string_lossy().into_owned()) }
 
+/// Formats que le dashboard sait jouer.
+const SOUNDS: &[&str] = if model::WIN { &["mp3", "wav"] } else { &["mp3", "wav", "ogg", "opus", "flac"] };
+
 impl Studio {
     pub fn panel(&mut self, ui: &mut Ui) {
         match self.section { Section::Buttons => self.buttons_section(ui), Section::Games => self.games_section(ui), Section::Sounds => self.sounds_section(ui), Section::Theme => self.theme_section(ui), Section::Services => self.services_section(ui), Section::System => self.system_section(ui), Section::Layout => {} }
@@ -115,7 +118,7 @@ impl Studio {
             Action::Media(m) => { look::choices(ui, m, &[("play".into(), "Lecture / pause"), ("prev".into(), "Précédent"), ("next".into(), "Suivant")]); }
             Action::Volume(app, step) => {
                 look::choices(ui, step, &[("mute".into(), "Muet"), ("+5".into(), "+5"), ("-5".into(), "−5"), ("+10".into(), "+10"), ("-10".into(), "−10")]);
-                if model::WIN { field(ui, app, "Une seule app (Discord.exe) ; vide = tout le PC"); }
+                field(ui, app, if model::WIN { "Une seule app (Discord.exe) ; vide = tout le PC" } else { "Une seule app (Discord) ; vide = tout le PC" });
             }
             Action::Keys(k) => { field(ui, k, "ctrl+shift+m"); small(ui, "ctrl, shift, alt, win, puis une touche : a, f5, espace, entrée… séparés par +"); }
             Action::Sound(id) => {
@@ -232,8 +235,8 @@ impl Studio {
         look::title(ui, "Bruitages", "En vocal avec Discord relié, tout le salon les entend. Sinon, seulement ce PC.");
         let dir = self.store.dir.join("sons");
         section(ui, "Tes sons", |ui| {
-            let mut l: Vec<PathBuf> = fs::read_dir(&dir).into_iter().flatten().flatten().map(|f| f.path()).filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("mp3") || e.eq_ignore_ascii_case("wav"))).collect(); l.sort();
-            if l.is_empty() { small(ui, "Aucun pour l'instant. Ajoute des fichiers mp3 ou wav, courts de préférence."); }
+            let mut l: Vec<PathBuf> = fs::read_dir(&dir).into_iter().flatten().flatten().map(|f| f.path()).filter(|p| p.extension().is_some_and(|e| SOUNDS.iter().any(|k| e.eq_ignore_ascii_case(k)))).collect(); l.sort();
+            if l.is_empty() { small(ui, "Aucun pour l'instant. Ajoute des fichiers audio, courts de préférence."); }
             for p in l {
                 let name = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 ui.horizontal(|ui| {
@@ -242,7 +245,7 @@ impl Studio {
                 });
             }
             if let Some(p) = self.take("sound") { let to = dir.join(Path::new(&p).file_name().unwrap_or_default()); match fs::create_dir_all(&dir).and_then(|_| if to.exists() { Err(std::io::Error::other("Un son porte déjà ce nom")) } else { fs::copy(&p, &to).map(|_| ()) }) { Ok(()) => { self.say("Son ajouté"); self.eng.press("reload") } Err(e) => self.fail(e.to_string()) } }
-            if primary(ui, "+ Ajouter un son").clicked() { self.browse("sound", "Sons", &["mp3", "wav"]) }
+            if primary(ui, "+ Ajouter un son").clicked() { self.browse("sound", "Sons", SOUNDS) }
         });
         section(ui, "Tous les sons sur l'iPad", |ui| {
             let d = self.eng.data.get("sounds").cloned().unwrap_or(Value::Null);
@@ -342,17 +345,31 @@ impl Studio {
         });
     }
 
+    /// Linux : l'assistant de liaison, directement dans la fenêtre.
+    fn discord_form(&mut self, ui: &mut Ui, linked: bool) {
+        egui::CollapsingHeader::new(if linked { "Relier de nouveau" } else { "Relier Discord" }).default_open(!linked).show(ui, |ui| {
+            for t in ["1. Ouvre le portail et choisis ton application (ou « New Application », propriétaire « Personal » : pas une équipe).", "2. Menu OAuth2 > Redirects : il faut http://localhost, puis « Save Changes ».", "3. Sur la même page, copie le Client ID, puis « Reset Secret » pour avoir un Client Secret. L'ancien secret ne marchera plus : si un autre PC s'en sert, crée plutôt une deuxième application."] { small(ui, t); }
+            if plain(ui, "Ouvrir le portail Discord").clicked() { ui.ctx().open_url(egui::OpenUrl::new_tab("https://discord.com/developers/applications")) }
+            let (mut id, mut key) = (self.drafts.remove("discord-id").unwrap_or_default(), self.drafts.remove("discord-key").unwrap_or_default());
+            let field = |ui: &mut Ui, t: &mut String, hint: &str, hide: bool| ui.add(TextEdit::singleline(t).password(hide).hint_text(hint).desired_width(f32::INFINITY).margin(Margin::symmetric(10, 7)));
+            field(ui, &mut id, "Client ID (une suite de chiffres)", false); field(ui, &mut key, "Client Secret (gardé dans le trousseau)", true);
+            if !id.trim().is_empty() && !key.trim().is_empty() && primary(ui, "Relier").clicked() { self.say("Vérification auprès de Discord…"); self.eng.ask("discord-link", &["discord", id.trim()], Some(std::mem::take(&mut key))) }
+            self.drafts.insert("discord-id".into(), id); self.drafts.insert("discord-key".into(), key);
+        });
+    }
+
     fn services_section(&mut self, ui: &mut Ui) {
         look::title(ui, "Services", "Les mots de passe vont dans le coffre-fort du système. Ils ne sont jamais dans un fichier, ni affichés.");
         section(ui, "Ville (météo)", |ui| {
             let c = &self.store.now.config; small(ui, &format!("{}{}, {}", if s(c, "city").is_empty() { "Position : ".into() } else { format!("{} : ", s(c, "city")) }, c["latitude"], c["longitude"]));
             if let Some(p) = self.city(ui, "home") { let c = &mut self.store.now.config; c["latitude"] = p["latitude"].clone(); c["longitude"] = p["longitude"].clone(); c["city"] = p["name"].clone() }
         });
-        if model::WIN { section(ui, "Discord", |ui| {
+        section(ui, "Discord", |ui| {
             let d = self.eng.data.get("discord").map(|d| d["rpc"]["status"].clone()).unwrap_or(Value::Null); let linked = self.store.now.config["discord_client_id"].is_string();
-            small(ui, match d.as_str().unwrap_or("") { "ok" => "Relié : salon vocal, micro, casque et soundboard sur l'iPad.", _ if linked => "Relié. Les infos arrivent quand Discord est ouvert.", _ => "Pas encore relié : l'assistant explique tout, étape par étape." });
+            small(ui, match d.as_str().unwrap_or("") { "ok" => "Relié : salon vocal, micro, casque et soundboard sur l'iPad.", _ if linked => "Relié. Les infos arrivent quand Discord est ouvert.", _ => "Pas encore relié : la carte montre seulement si Discord est ouvert, en vocal, et son volume." });
+            if !model::WIN { return self.discord_form(ui, linked) }
             if plain(ui, if linked { "Relier de nouveau…" } else { "Relier Discord…" }).clicked() && !self.eng.wizard("--discord") { self.fail("L'assistant n'a pas pu s'ouvrir") }
-        }) }
+        });
         section(ui, "Claude Code", |ui| {
             small(ui, "Affiche l'utilisation de ta session et de ta semaine. Ajoute une ligne à la barre d'état de Claude Code, en gardant la tienne.");
             if !self.answers.contains_key("claude") { self.answers.insert("claude".into(), Value::Null); self.eng.ask("claude", &["claude", "state"], None) }

@@ -17,7 +17,8 @@ Donner une seconde vie à un vieil iPad 2 : un **dashboard** du PC, par le câbl
 - **[Studio](#ipad-screen-studio)** : pages, cartes, boutons, jeux, thème et services, sans toucher à un fichier.
 - **Cartes au choix** : notes à cocher, agenda (.ics), prévisions, compte à rebours, minuteur, actus RSS, photos, courbes, programmes gourmands, volume par app, raccourcis, résultat d'une commande.
 - **Grande horloge** plein écran quand le PC est éteint ou débranché, ou en touchant l'heure (3 doigts pour revenir). Sur batterie sans PC : luminosité à 10 %, et veille automatique permise à 20 % de batterie.
-- **Jeux** (Windows) : jeux installés avec leur pochette, jeu en cours en plein cadran avec son fond animé, temps de partie et courbes CPU / GPU / température, avec Discord et bruitages.
+- **Jeux** (Windows) : jeux installés avec leur pochette, jeu en cours en plein cadran avec son fond animé, temps de partie et courbes CPU / GPU / température, avec les bruitages dans un onglet.
+- **Discord et bruitages** : salon vocal, qui parle, micro et casque, volume de chaque app, sons de Discord, de tes serveurs et les tiens.
 - **2e écran (Fedora / GNOME)** : moniteur supplémentaire en 1024×768, jusqu'à 60 images/s, avec le toucher.
 - **Tout passe par le câble** : ni Wi-Fi ni serveur exposé.
 
@@ -30,7 +31,8 @@ Donner une seconde vie à un vieil iPad 2 : un **dashboard** du PC, par le câbl
 | Température | oui, si le PC la donne à Windows | oui |
 | Studio, cartes, thèmes, pages, micro, capture | oui | oui |
 | GPU | oui | cartes AMD et Intel récentes |
-| Jeux, Discord, bruitages, volume par app, raccourcis clavier | oui | non |
+| Discord, bruitages, volume par app | oui | oui |
+| Jeux, raccourcis clavier | oui | non |
 | 2e écran tactile | non | oui |
 
 > **Toutes les valeurs du dépôt sont des exemples inventés** (position, identifiants, serveurs). Les tiennes restent hors du dépôt : `%APPDATA%\ipad-screen` (Windows) ou `~/.config/ipad-screen` (Fedora).
@@ -120,7 +122,7 @@ L'app de réglages, en Rust, la même sous Windows et Linux. Chaque changement e
 - **Disposition** : glisse une carte de la liste vers l'iPad pour l'ajouter, dans l'iPad pour la déplacer, hors de l'iPad pour l'enlever. Clique dessus pour sa taille, son titre, sa couleur et ses options. Jusqu'à 9 pages, à partir de 7 modèles ; sur l'iPad, on change de page en glissant le doigt. Une page peut s'ouvrir toute seule quand un jeu se lance.
 - **Boutons** : app, site, fichier, musique, volume, micro, capture, raccourci clavier, bruitage, page, commande… et plusieurs actions à la suite. Chaque bouton peut être limité à certaines pages.
 - **Jeux** (Windows) : ordre, jeux cachés, ajouts, dossiers, et tes propres images.
-- **Bruitages** (Windows) : ajoute tes `.mp3` et `.wav`.
+- **Bruitages** : ajoute tes `.mp3` et `.wav` (sous Linux : `.ogg`, `.opus` et `.flac` aussi).
 - **Thème** : 10 ambiances, toutes les couleurs, coins, transparence, fond d'écran avec flou, pluie, neige, étoiles ou braises, et lumière baissée la nuit.
 - **Services** : ville, Discord, Claude, trams, Notion, mails. Les mots de passe vont dans le coffre-fort du système et ne sont jamais réaffichés.
 - **Système** : marche, arrêt, démarrage avec le PC, journal, export et import (le même fichier marche sous Windows et Linux), 15 sauvegardes automatiques.
@@ -128,6 +130,12 @@ L'app de réglages, en Rust, la même sous Windows et Linux. Chaque changement e
 ![Thèmes du Studio](docs/studio-theme.png)
 
 Le Studio ne fait qu'écrire trois fichiers, que l'on peut aussi modifier à la main (relus en direct) : `config.json`, `buttons.json` et `layout.json`. Leur format est décrit en tête de `dashboard/layout.py` et plus bas.
+
+## Discord et bruitages
+Cartes **Discord**, **Bruitages** et **Volumes** du Studio, ou la page toute prête **Vocal**.
+
+- **Discord** : ouvert ou fermé, en vocal ou non, volume de Discord seul. Pour voir qui est dans le salon et qui parle, et couper micro et casque dans Discord : **Studio** > **Services** > **Relier Discord**, et suis les étapes (2 minutes, gratuit).
+- **Bruitages** : corne de brume, ba dum tss, trombone, coin-coin, grillons, applaudissements. Avec Discord relié et en vocal, ils passent par le soundboard de Discord : tout le salon entend, et les sons de tes serveurs apparaissent aussi. Sinon, toi seul entends. Ajoute les tiens (`.mp3`, `.wav`) depuis le Studio, ou dans le dossier `sons` de tes réglages : ceux-là se jouent sur le PC seulement.
 
 ## Jeux (Windows)
 La carte **Jeux** est là d'office.
@@ -141,8 +149,7 @@ La carte **Jeux** est là d'office.
 - **Images** : l'affiche, le fond et le logo de chaque jeu viennent de Steam, d'après son nom ; le fond de Minecraft vient de SKlauncher s'il est installé. Elles restent sur ton PC (`"online_images": false` interdit la recherche). Pour choisir les tiennes, mets-les dans `%APPDATA%\ipad-screen\images` : `roblox-fond.jpg`, `roblox-affiche.jpg` ou `roblox-logo.png`.
 - **En jeu** : le jeu prend tout le cadran, dès que tu touches sa pochette. Son fond bouge lentement, avec le temps de partie et 5 minutes de courbes (bleu CPU, vert GPU, jaune température). Rien n'est injecté dans les jeux : pas d'images par seconde, mais rien non plus pour gêner un anti-triche.
 - **Température** : celle que le PC donne à Windows, en général le processeur. Rouge à partir de 90 °C. `--` si le PC ne la donne pas. La température propre d'une carte NVIDIA ou AMD n'est pas lue.
-- **Discord** (Windows) : ouvert ou fermé, en vocal ou non, volume de Discord seul. Pour voir qui est dans le salon et qui parle, et couper micro et casque dans Discord : **Studio** > **Services** > **Relier Discord**, et suis les étapes (2 minutes, gratuit).
-- **Bruitages** (Windows) : corne de brume, ba dum tss, trombone, coin-coin, grillons, applaudissements. Avec Discord relié et en vocal, ils passent par le soundboard de Discord : tout le salon entend, et les sons de tes serveurs apparaissent aussi. Sinon, toi seul entends. Ajoute les tiens (`.mp3`, `.wav`) dans `%APPDATA%\ipad-screen\sons` : ceux-là se jouent sur le PC seulement.
+
 
 ## Boutons, à la main
 Le Studio suffit pour presque tout. Voici ce qu'il écrit dans `buttons.json`, relu dès l'enregistrement.
@@ -158,7 +165,7 @@ Le Studio suffit pour presque tout. Voici ce qu'il écrit dans `buttons.json`, r
 | `@app Nom` | ouvre une app du menu Démarrer |
 | `@open adresse` | ouvre un site, un fichier ou un dossier |
 | `@media play`, `next`, `prev` | musique en cours |
-| `@volume +5`, `-5`, `mute` | volume général ; `@volume Discord.exe -10` pour une seule app |
+| `@volume +5`, `-5`, `mute` | volume général ; `@volume Discord.exe -10` (Linux : `@volume Discord -10`) pour une seule app |
 | `@mic` | coupe ou rétablit le micro partout (tuile rouge quand il est coupé) |
 | `@capture`, `@captures` | capture l'écran dans `Images\Captures iPad Screen` ; ouvre ce dossier |
 | `@keys ctrl+shift+m` | raccourci clavier |

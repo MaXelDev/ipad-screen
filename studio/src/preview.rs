@@ -67,7 +67,7 @@ impl Pen<'_> {
         let round = self.skin.round * self.k;
         self.p.rect(r, round, self.skin.card, Stroke::new(1.0, self.skin.line), StrokeKind::Inside);
         let def = self.set.layout["cards"].as_array().and_then(|l| l.iter().find(|d| d["id"] == id.as_str())).cloned().unwrap_or(Value::Null);
-        let color = model::hex(s(c, "color")).map(look::rgb).unwrap_or(if ["clock", "media", "games", "trams", "photo", "mixer", "launcher", "net", "ping"].contains(&kind.as_str()) { self.skin.accent } else { look::hex(info.color) });
+        let color = model::hex(s(c, "color")).map(look::rgb).unwrap_or(if ["clock", "media", "games", "trams", "photo", "sounds", "mixer", "launcher", "net", "ping"].contains(&kind.as_str()) { self.skin.accent } else { look::hex(info.color) });
         let name = [s(c, "title"), s(&def, "title"), info.title].into_iter().find(|t| !t.is_empty()).unwrap_or("").to_uppercase();
         let old = self.p.clone(); self.p = old.with_clip_rect(r.shrink(1.0).intersect(old.clip_rect()));
         if info.gauge { self.gauge(&id, &kind, &def, &name, color, x, y, w) }
@@ -79,7 +79,7 @@ impl Pen<'_> {
             if !["clock", "media"].contains(&kind.as_str()) { self.b(x + 16.0, y + 14.0, &name, 11.0, color, w - 32.0) }
             let (x, y, w, h) = (x + 16.0, y + 38.0, w - 32.0, h - 52.0);
             match kind.as_str() {
-                "games" => self.games(x, y, w), "discord" => self.discord(x, y, w, h), "claude" => self.claude(x, y, w, h), "launcher" => self.launcher(&def, x, y, w), "graph" => self.graph(&def, x, y, w, h), "timer" => self.timer(&def, x, y, w),
+                "games" => self.games(x, y, w), "discord" => self.discord(x, y, w, h), "sounds" => self.sounds(x, y, w), "claude" => self.claude(x, y, w, h), "launcher" => self.launcher(&def, x, y, w), "graph" => self.graph(&def, x, y, w, h), "timer" => self.timer(&def, x, y, w),
                 "clock" | "media" | "photo" => {}
                 _ => self.lines(&kind, &id, &def, color, x, y, w, h),
             }
@@ -176,12 +176,23 @@ impl Pen<'_> {
         }
     }
 
+    fn sounds(&mut self, x: f32, y: f32, w: f32) {
+        let l: Vec<Value> = self.get("sounds")["list"].as_array().into_iter().flatten().map(|b| json!({"label": b["label"], "icon": "music"})).collect();
+        if l.is_empty() { self.empty(x, y, w, "music", "Tes sons s'affichent quand\nle dashboard est lancé") } else { self.tiles(&l, x, y, w, 105.0) }
+    }
+
     fn launcher(&mut self, def: &Value, x: f32, y: f32, w: f32) {
-        let l = def["buttons"].as_array().cloned().unwrap_or_default(); let n = ((w + 11.0) / 122.0).floor().max(1.0) as usize;
+        let l = def["buttons"].as_array().cloned().unwrap_or_default();
         if l.is_empty() { return self.empty(x, y, w, "rocket", "Ajoute des boutons\ndans le panneau de droite") }
+        self.tiles(&l, x, y, w, 111.0)
+    }
+
+    /// Grille de tuiles, `size` : leur largeur (la même que dans style.css).
+    fn tiles(&mut self, l: &[Value], x: f32, y: f32, w: f32, size: f32) {
+        let n = ((w + 12.0) / (size + 11.0)).floor().max(1.0) as usize;
         for (i, b) in l.iter().enumerate() {
-            let (bx, by) = (x + (i % n) as f32 * 122.0, y + (i / n) as f32 * 103.0);
-            self.p.rect_filled(self.rect(bx, by, 111.0, 92.0), 14.0 * self.k, self.skin.pill); self.button_face(b, bx, by, 111.0, 92.0);
+            let (bx, by) = (x + (i % n) as f32 * (size + 11.0), y + (i / n) as f32 * 103.0);
+            self.p.rect_filled(self.rect(bx, by, size, 92.0), 14.0 * self.k, self.skin.pill); self.button_face(b, bx, by, size, 92.0);
         }
     }
 

@@ -33,7 +33,8 @@ pub const CARDS: &[Card] = &[
     card("clock", "Horloge", "Heure, date, météo du moment", "clock", "#35d6bf", ""),
     card("media", "Musique", "Titre, pochette, lecture, volume", "music", "#35d6bf", ""),
     windows(card("games", "Jeux", "Tes jeux, et le jeu en cours en grand", "gamepad", "#35d6bf", "MES JEUX")),
-    windows(card("discord", "Discord", "Salon vocal, micro, casque, volume", "headphones", "#8c96ff", "DISCORD")),
+    card("discord", "Discord", "Salon vocal, micro, casque, volume", "headphones", "#8c96ff", "DISCORD"),
+    card("sounds", "Bruitages", "Les sons de Discord et les tiens", "music", "#35d6bf", "BRUITAGES"),
     card("claude", "Claude", "Utilisation et sessions Claude Code", "robot", "#a78bfa", "CLAUDE"),
     card("trams", "Trams", "Prochains passages TCL (Lyon)", "pin", "#35d6bf", "TRAMS"),
     card("notion", "Tâches Notion", "Tâches du jour et prochain DS", "check", "#7fd1ae", "AUJOURD'HUI"),
@@ -47,7 +48,7 @@ pub const CARDS: &[Card] = &[
     custom(card("photo", "Photos", "Une image ou un diaporama", "image", "#35d6bf", "")),
     custom(card("graph", "Courbes", "5 minutes de CPU, GPU, température…", "chart", "#56d6e6", "COURBES")),
     custom(card("procs", "Programmes", "Ce qui utilise le plus le PC", "bolt", "#f5c451", "PROGRAMMES")),
-    windows(custom(card("mixer", "Volumes", "Le volume de chaque app", "music", "#35d6bf", "VOLUMES"))),
+    custom(card("mixer", "Volumes", "Le volume de chaque app", "music", "#35d6bf", "VOLUMES")),
     custom(card("launcher", "Raccourcis", "Une grille de boutons en plus", "rocket", "#35d6bf", "RACCOURCIS")),
     custom(card("command", "Commande", "Le résultat de ta propre commande", "terminal", "#7fd1ae", "COMMANDE")),
     gauge(card("cpu", "CPU", "Processeur", "bolt", "#56d6e6", "CPU")),
@@ -110,11 +111,12 @@ pub const TEMPLATES: &[Template] = &[
     ("Étudiant", "Agenda, note, minuteur, compte à rebours", &[("clock", 2), ("media", 2)], &[("cpu", 2), ("ram", 2), ("battery", 2), ("net", 2)], &[("+agenda", 2), ("+note", 2), ("+timer", 1), ("+countdown", 1)]),
     ("Performances", "Grandes courbes et programmes gourmands", &[("clock", 2), ("media", 2)], &[("cpu", 2), ("gpu", 2), ("temp", 2), ("ram", 2), ("disk", 2), ("net", 2)], &[("+graph", 3), ("+procs", 2)]),
     ("Stream", "Raccourcis, volumes de chaque app, vocal", &[("clock", 2), ("+launcher", 2)], &[("cpu", 2), ("gpu", 2), ("temp", 2), ("ping", 2), ("net", 2)], &[("+mixer", 2), ("discord", 1), ("+rss", 2)]),
+    ("Vocal", "Discord, bruitages et volumes", &[("clock", 2), ("media", 2)], &[("cpu", 2), ("ram", 2), ("temp", 2), ("ping", 2), ("net", 2)], &[("discord", 1), ("sounds", 2), ("+mixer", 2)]),
     ("Salon", "Horloge, musique, photos et météo", &[("clock", 2), ("media", 2)], &[], &[("+photo", 3), ("+weather", 1)]),
     ("Page vide", "À remplir comme tu veux", &[("clock", 2), ("media", 2)], &[], &[]),
 ];
 
-/// Sous Linux, un modèle fait pour des cartes Windows (jeux, Discord, volumes) n'est pas proposé.
+/// Sous Linux, un modèle fait pour des cartes Windows (jeux) n'est pas proposé.
 pub fn offered(t: &Template) -> bool { WIN || !t.4.iter().any(|(k, _)| info(k.trim_start_matches('+')).is_some_and(|c| c.windows_only)) }
 
 /// Ajoute une page tirée d'un modèle, avec les cartes qu'elle demande. Renvoie son numéro.
@@ -264,7 +266,7 @@ pub fn put(layout: &mut Value, page: usize, id: &str, from: Option<(&str, usize)
 pub enum Action { App(String), Open(String), Page(String), Media(String), Volume(String, String), Mic, Capture, Captures, Lock, Keys(String), Sound(String), Discord(String), Shell(String) }
 
 pub const ACTIONS: &[(&str, bool)] = &[("Ouvrir une app", false), ("Ouvrir un site, un fichier ou un dossier", false), ("Changer de page sur l'iPad", false), ("Musique", false), ("Volume", false), ("Couper / remettre le micro", false),
-    ("Capture d'écran", false), ("Ouvrir mes captures", false), ("Verrouiller le PC", false), ("Raccourci clavier", true), ("Bruitage", true), ("Discord", true), ("Commande", false)];
+    ("Capture d'écran", false), ("Ouvrir mes captures", false), ("Verrouiller le PC", false), ("Raccourci clavier", true), ("Bruitage", false), ("Discord", false), ("Commande", false)];
 
 impl Action {
     pub fn parse(cmd: &str) -> Action {

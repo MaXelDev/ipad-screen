@@ -82,6 +82,7 @@ impl Studio {
                 "icons" => if !s(&v, "png").is_empty() { self.art.apps.insert(s(&v, "name").into(), s(&v, "png").into()); },
                 "secrets" => if let (Some(new), Some(Value::Object(old))) = (v.as_object(), self.answers.get_mut("secrets")) { old.extend(new.clone()) } else { self.answers.insert(job, v); },
                 "secret-set" => { self.say("Enregistré dans le coffre-fort du système"); self.answers.remove("secrets"); self.store.now.config["secrets_changed"] = preview::local().into() }      // réglage modifié : le dashboard redemande tout
+                "discord-link" => self.say("Discord est relié : ouvre-le et accepte la demande qui s'affiche"),
                 "claude" => { if !s(&v, "note").is_empty() { let n = s(&v, "note").to_string(); self.say(n) } self.answers.insert(job, v); }
                 _ => { self.answers.insert(job, v); }
             }
@@ -98,7 +99,7 @@ impl Studio {
         p.text(c + vec2(34.0, -9.0), Align2::LEFT_CENTER, "iPad Screen", bold(17.0), TEXT); p.text(c + vec2(34.0, 11.0), Align2::LEFT_CENTER, "STUDIO", bold(11.0), CYAN);
         ui.add_space(12.0);
         for (sec, name, icon) in SECTIONS {
-            if matches!(sec, Section::Games | Section::Sounds) && !model::WIN { continue }
+            if *sec == Section::Games && !model::WIN { continue }
             let on = self.section == *sec;
             let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 42.0), Sense::click());
             resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, *name));
@@ -272,7 +273,7 @@ impl Studio {
         if info.custom {
             if let Some(mut def) = model::card_mut(&mut self.store.now.layout, &id).map(|c| c.clone()) { let old = def.clone(); ui.add_space(6.0); self.options(ui, info.kind, &id, &mut def); if def != old { if let Some(c) = model::card_mut(&mut self.store.now.layout, &id) { *c = def } } }
         }
-        match info.kind { "games" if look::plain(ui, "Régler mes jeux").clicked() => self.section = Section::Games, "discord" | "trams" | "notion" | "mail" | "claude" if look::plain(ui, "Régler ce service").clicked() => self.section = Section::Services, _ => {} }
+        match info.kind { "games" if look::plain(ui, "Régler mes jeux").clicked() => self.section = Section::Games, "sounds" if look::plain(ui, "Ajouter mes sons").clicked() => self.section = Section::Sounds, "discord" | "trams" | "notion" | "mail" | "claude" if look::plain(ui, "Régler ce service").clicked() => self.section = Section::Services, _ => {} }
         ui.add_space(12.0);
         ui.horizontal(|ui| {
             let n = self.store.now.layout["pages"][self.page][&row].as_array().map_or(0, |l| l.len()); let l = model::list(&mut self.store.now.layout["pages"][self.page], &row);
