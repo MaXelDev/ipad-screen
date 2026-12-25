@@ -1,0 +1,28 @@
+[package]
+name = "ipad-studio"
+version = "1.2.0"
+edition = "2024"
+license = "MIT"
+description = "Réglages du dashboard iPad Screen (Windows et Linux)"
+repository = "https://github.com/MaXelDev/ipad-screen"
+
+[dependencies]
+base64 = "0.23.1"
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "accesskit", "wayland", "x11", "links", "clipboard", "system_fonts"] }
+egui_extras = { version = "0.38.1", default-features = false, features = ["svg"] }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+rfd = "0.18.0"
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[dev-dependencies]
+egui_kittest = { version = "0.38.1", default-features = false, features = ["wgpu", "snapshot"] }
+
+[target."cfg(windows)".build-dependencies]
+winresource = "0.1"

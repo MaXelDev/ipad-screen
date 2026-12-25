@@ -27,6 +27,7 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 
 [Tasks]
 Name: "auto"; Description: "Lancer le dashboard au démarrage de Windows"; Flags: unchecked
+Name: "bureau"; Description: "Mettre iPad Screen Studio sur le bureau"; Flags: unchecked
 Name: "claude"; Description: "Afficher l'utilisation de Claude Code (ajoute une « status line » à ses réglages)"; Flags: unchecked; Check: HasClaude
 
 [InstallDelete]
@@ -36,6 +37,7 @@ Type: filesandordirs; Name: "{app}\app"
 Type: filesandordirs; Name: "{app}\runtime"
 Type: files; Name: "{group}\iPad Screen - Installer l'app sur l'iPad.lnk"
 Type: files; Name: "{group}\iPad Screen - Relier Discord.lnk"
+Type: files; Name: "{group}\iPad Screen - Réglages.lnk"
 
 [Files]
 Source: "{#App}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
@@ -43,14 +45,15 @@ Source: "{#App}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 [Icons]
 Name: "{group}\iPad Screen"; Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"""; IconFilename: "{app}\icon.ico"
 Name: "{group}\iPad Screen - Arrêter"; Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"" --stop"; IconFilename: "{app}\icon.ico"
-Name: "{group}\iPad Screen - Réglages"; Filename: "{userappdata}\ipad-screen"
-; À faire une seule fois : rangés dans Réglages > Outils, pas dans le menu Démarrer
+Name: "{group}\iPad Screen Studio"; Filename: "{app}\ipad-studio.exe"; Comment: "Personnaliser le dashboard de l'iPad"
+Name: "{userdesktop}\iPad Screen Studio"; Filename: "{app}\ipad-studio.exe"; Tasks: bureau
+; À faire une seule fois : aussi dans le Studio, d'où leur absence du menu Démarrer
 Name: "{userappdata}\ipad-screen\Outils\Installer l'app sur l'iPad"; Filename: "{app}\runtime\python.exe"; Parameters: """{app}\ipad_screen.py"" --install-app"; IconFilename: "{app}\icon.ico"
 Name: "{userappdata}\ipad-screen\Outils\Relier Discord"; Filename: "{app}\runtime\python.exe"; Parameters: """{app}\ipad_screen.py"" --discord"; IconFilename: "{app}\icon.ico"
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "iPad Screen"; ValueData: """{app}\runtime\pythonw.exe"" ""{app}\ipad_screen.py"" --auto"; Tasks: auto; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "iPad Screen"; Tasks: not auto; Flags: deletevalue uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "iPad Screen"; Flags: uninsdeletevalue dontcreatekey
 
 [Run]
 Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"" --setup"; Flags: runhidden
@@ -58,6 +61,8 @@ Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"""; D
 Filename: "{app}\runtime\python.exe"; Parameters: """{app}\ipad_screen.py"" --install-app"; Description: "Installer l'app sur l'iPad (la première fois)"; Flags: postinstall nowait skipifsilent unchecked
 
 Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"" --claude"; Flags: runhidden; Tasks: claude
+
+Filename: "{app}\ipad-studio.exe"; Description: "Ouvrir le Studio pour personnaliser l'iPad"; Flags: postinstall nowait skipifsilent unchecked
 
 [UninstallRun]
 Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"" --claude off"; Flags: runhidden; RunOnceId: "Claude"
@@ -82,8 +87,11 @@ begin
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
 begin
   Result := '';
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/im ipad-studio.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   if not StopApp then
     Result := 'iPad Screen ne se ferme pas. Arrête-le depuis le menu Démarrer, puis recommence.';
 end;

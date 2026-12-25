@@ -12,3 +12,7 @@ app/iPadScreen/Resources/dashboard.html
 windows/.venv/
 windows/build/
 dist/
+# Studio (Rust)
+studio/target/
+studio/ipad-studio
+dashboard/layout.json
