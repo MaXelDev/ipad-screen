@@ -14,7 +14,7 @@ mod ui_tests;
 fn main() -> eframe::Result {
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../icon.png")).unwrap_or_default();
     let options = eframe::NativeOptions {
-        viewport: eframe::egui::ViewportBuilder::default().with_title("iPad Screen Studio").with_app_id("ipad-studio").with_inner_size([1440.0, 860.0]).with_min_inner_size([1080.0, 640.0]).with_icon(icon),
+        viewport: eframe::egui::ViewportBuilder::default().with_title("iPad Screen Studio").with_app_id("ipad-studio").with_inner_size([1360.0, 760.0]).with_min_inner_size([1080.0, 640.0]).with_icon(icon),
         centered: true,
         ..Default::default()
     };
