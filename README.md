@@ -10,7 +10,7 @@ Donner une seconde vie à un vieil iPad 2 : un **dashboard** du PC, par le câbl
 - **Dashboard** : heure, météo, musique en cours (avec commandes et volume), CPU, RAM, température, disque, réseau, et en option trams, tâches Notion, mails urgents, quota Claude et sessions Claude Code avec le cube de [Cube Hub](https://github.com/Harlo9/cube-hub).
 - **Boutons** : lancer des apps ou des commandes sur le PC.
 - **Grande horloge** plein écran quand le PC est éteint ou débranché, ou en touchant l'heure (3 doigts pour revenir). Sur batterie sans PC : luminosité à 10 %, et veille automatique permise à 20 % de batterie.
-- **Mode gaming (Windows)** : jeux installés avec leur pochette, jeu en cours avec le temps de partie et les courbes CPU / GPU / température, ping, Discord, effets vocaux.
+- **Mode gaming (Windows)** : jeux installés avec leur pochette, jeu en cours en plein cadran avec son fond animé, temps de partie et courbes CPU / GPU / température, ping, Discord, bruitages.
 - **2e écran (Fedora / GNOME)** : moniteur supplémentaire en 1024×768, jusqu'à 60 images/s, avec le toucher.
 - **Tout passe par le câble** : ni Wi-Fi ni serveur exposé.
 
@@ -21,7 +21,7 @@ Donner une seconde vie à un vieil iPad 2 : un **dashboard** du PC, par le câbl
 |---|---|---|
 | Dashboard, boutons, musique, volume | oui | oui |
 | Température | oui, si le PC la donne à Windows | oui |
-| GPU, jeux, Discord, micro, effets vocaux | oui | non |
+| GPU, jeux, Discord, micro, bruitages | oui | non |
 | 2e écran tactile | non | oui |
 
 > **Toutes les valeurs du dépôt sont des exemples inventés** (position, identifiants, serveurs). Les tiennes vont dans `dashboard/config.json` et `dashboard/buttons.json`, que git ignore.
@@ -111,15 +111,12 @@ Actif par défaut (`"mode": "gaming"` dans `config.json`). Mets `"mode": null` p
 "games": [{"name": "Mon jeu", "cmd": "@open D:\\Jeux\\MonJeu\\jeu.exe", "exe": "jeu.exe", "cover": "D:\\Jeux\\MonJeu\\pochette.jpg"}],
 "games_folders": ["D:\\Jeux"]
 ```
-  Avec `games_folders`, chaque sous-dossier compte comme un jeu, et les nouveaux apparaissent tout seuls.
-- **En jeu** : le cadran montre le temps de partie et 5 minutes de courbes. Rien n'est injecté dans les jeux : pas d'images par seconde, mais rien non plus pour gêner un anti-triche.
+  Avec `games_folders`, chaque sous-dossier compte comme un jeu, et les nouveaux apparaissent tout seuls. `"games_first": ["Minecraft"]` garde un jeu en tête de liste.
+- **Images** : l'affiche, le fond et le logo de chaque jeu viennent de Steam, d'après son nom ; le fond de Minecraft vient de SKlauncher s'il est installé. Elles restent sur ton PC (`"online_images": false` interdit la recherche). Pour choisir les tiennes, mets-les dans `%APPDATA%\ipad-screen\images` : `roblox-fond.jpg`, `roblox-affiche.jpg` ou `roblox-logo.png`.
+- **En jeu** : le jeu prend tout le cadran, dès que tu touches sa pochette. Son fond bouge lentement, avec le temps de partie et 5 minutes de courbes (bleu CPU, vert GPU, jaune température). Rien n'est injecté dans les jeux : pas d'images par seconde, mais rien non plus pour gêner un anti-triche.
 - **Température** : celle que le PC donne à Windows, en général le processeur. Rouge à partir de 90 °C. `--` si le PC ne la donne pas. La température propre d'une carte NVIDIA ou AMD n'est pas lue.
-- **Discord** : ouvert ou fermé, en vocal ou non, volume de Discord seul. Pour voir qui est dans le salon et qui parle, et couper micro et casque dans Discord :
-  1. Crée une application sur [discord.com/developers](https://discord.com/developers/applications). Dans **OAuth2**, ajoute la redirection `http://localhost`.
-  2. Mets son **Client ID** dans `config.json` : `"discord_client_id": "123…"`.
-  3. Range le **Client Secret** : voir [les mots de passe](#configurer-les-cartes), nom `discord_client_secret`.
-  4. Relance iPad Screen et accepte la demande dans Discord. *Cette partie est testée avec un faux serveur Discord seulement.*
-- **Voix** : 8 effets en direct (grave, démon, hélium, robot, talkie, écho, caverne, alien). « M'écouter » enregistre 3 secondes en mémoire et les rejoue. Pour que les autres t'entendent, installe le micro virtuel gratuit **[VB-CABLE](https://vb-audio.com/Cable/)** et laisse le micro sur « Default » dans Discord et tes jeux : iPad Screen choisit le micro virtuel pendant l'effet, puis remet le tien. *Le passage par VB-CABLE n'est pas encore testé.*
+- **Discord** : ouvert ou fermé, en vocal ou non, volume de Discord seul. Pour voir qui est dans le salon et qui parle, et couper micro et casque dans Discord : menu Démarrer > **iPad Screen - Relier Discord**, et suis les étapes (2 minutes, gratuit). *Cette partie est testée avec un faux serveur Discord seulement.*
+- **Bruitages** : corne de brume, ba dum tss, trombone, coin-coin, grillons, applaudissements. Avec Discord relié et en vocal, ils passent par le soundboard de Discord : tout le salon entend, et les sons de tes serveurs apparaissent aussi. Sinon, toi seul entends. Ajoute les tiens (`.mp3`, `.wav`) dans `%APPDATA%\ipad-screen\sons` : ceux-là se jouent sur le PC seulement.
 
 ## Ajouter une app ou une commande
 ### Windows
@@ -137,8 +134,9 @@ Menu Démarrer > **iPad Screen - Réglages** > `buttons.json`. Puis relance : **
 | `@media play`, `next`, `prev` | musique en cours |
 | `@volume +5`, `-5`, `mute` | volume général ; `@volume Discord.exe -10` pour une seule app |
 | `@mic` | coupe ou rétablit le micro partout (tuile rouge quand il est coupé) |
-| `@keys win+alt+printscreen` | raccourci clavier (ici, capture de la Game Bar) |
-| `@voice robot` | effet vocal |
+| `@capture`, `@captures` | capture l'écran dans `Images\Captures iPad Screen` ; ouvre ce dossier |
+| `@keys ctrl+shift+m` | raccourci clavier |
+| `@sound s-2` | bruitage |
 | `@lock` | verrouille le PC |
 | autre chose | commande lancée par `cmd.exe` |
 
@@ -207,8 +205,10 @@ Sous Windows, dans PowerShell (rangé dans le Gestionnaire d'identification) :
 | Aujourd'hui (Notion) | noms des colonnes : `date` (date), `status` (état), `kind` (sélection) | `notion_token` |
 | Mails Gmail | libellé dont les non-lus sont affichés | `gmail_client_id`, `gmail_client_secret`, `gmail_refresh_token` (OAuth, accès `gmail.readonly`) |
 | Mails IMAP | dossier affiché en entier | `imap_user`, `imap_password` |
-| Claude (quota) | commande de ton choix | aucun |
+| Claude (quota) | Windows : case à cocher de l'installateur. Sinon `quota_cmd`, commande de ton choix | aucun |
 | Claude (cube) | `cube_hub` : voir [Cube Hub](#cube-hub-facultatif) | aucun |
+
+Sous Windows, les pourcentages viennent de Claude Code lui-même, par sa [« status line »](https://code.claude.com/docs/en/statusline) : ils se mettent à jour quand tu lui parles dans un terminal. Sans réinstaller : `ipad_screen.py --claude` (et `--claude off` pour l'enlever), avec le `python.exe` ci-dessus.
 
 La commande `quota_cmd` doit afficher deux lignes de cette forme :
 ```
@@ -247,7 +247,7 @@ Sans Cube Hub, laisse `null` : le reste du dashboard fonctionne normalement.
 | Problème | À vérifier |
 |---|---|
 | Windows : rien sur l'iPad | app ouverte ? Service « Apple Mobile Device Service » ou app Appareils Apple lancés ? Journal : `%APPDATA%\ipad-screen\ipaddash.log` |
-| Windows : ma voix a disparu après un arrêt brutal | relance iPad Screen, qui remet ton micro, ou choisis-le dans Paramètres > Son |
+| Windows : capture refusée (tuile rouge) | le jeu est en plein écran exclusif : passe-le en « plein écran fenêtré » |
 | « en attente du PC » | `IpadDash` lancé ? iPad déverrouillé et branché ? Journal : `~/.cache/ipaddash.log` |
 | 2e écran bloqué sur « Connexion au PC… » | `~/.cache/ipadscreen.log`, et `gst-inspect-1.0 openh264enc` |
 | « SSH refusé » | OpenSSH installé ? `IPAD_PW` correct ? |

@@ -2,6 +2,8 @@
   (rien)            lance le dashboard en arrière-plan       --auto  pareil, sans message (démarrage de Windows)
   --stop            l'arrête                                 --setup crée les réglages d'exemple
   --secret NOM      range un mot de passe dans le Gestionnaire d'identification
+  --discord         relie Discord (salon vocal, bruitages)
+  --claude [off]    affiche la vraie utilisation de Claude Code (ou l'enlève)
   --install-app     copie l'app sur l'iPad par SSH, à travers le câble"""
 import ctypes, getpass, io, json, os, shutil, socket, subprocess, sys, tarfile, threading, time
 
@@ -66,11 +68,7 @@ def start(auto):
     if bad: print(bad); box(bad, 0x10); return 1
 
     def wait():
-        k32.WaitForSingleObject(stop_event, 0xFFFFFFFF); print("arrêt demandé")
-        if "voice" in sys.modules:                # remettre le vrai micro
-            try: sys.modules["voice"].stop()
-            except Exception as e: print("voix :", type(e).__name__)
-        os._exit(0)
+        k32.WaitForSingleObject(stop_event, 0xFFFFFFFF); print("arrêt demandé"); os._exit(0)
     threading.Thread(target=wait, daemon=True).start()
     import usbmux
     try: found = usbmux.devices()
@@ -94,6 +92,32 @@ def secret(name):
     value = getpass.getpass("%s (rien ne s'affiche) : " % name)
     if not value: print("rien d'enregistré"); return 1
     keyring.set_password(providers.CFG["secrets_service"], name, value); print("enregistré"); return 0
+
+
+def link_discord():
+    """Assistant : l'application Discord personnelle, son identifiant et son secret."""
+    import keyring, providers
+    print("""Pour voir ton salon vocal et y jouer des bruitages, Discord demande une application à ton nom (gratuit, 2 minutes).
+
+ 1. La page de Discord s'ouvre : clique « New Application », donne un nom, valide.
+ 2. Menu « OAuth2 » : dans « Redirects », ajoute  http://localhost  puis « Save Changes ».
+ 3. Sur cette même page, copie le « Client ID », puis clique « Reset Secret » et copie le « Client Secret ».
+""")
+    input("Entrée pour ouvrir la page"); os.startfile("https://discord.com/developers/applications")
+    cid = input("Client ID : ").strip()
+    if not (cid.isdigit() and 15 < len(cid) < 25): print("Ce n'est pas un Client ID (une longue suite de chiffres)."); return 1
+    value = getpass.getpass("Client Secret (rien ne s'affiche, colle puis Entrée) : ").strip()
+    if not value: print("Rien d'enregistré."); return 1
+    setup(); path = os.path.join(DATA, "config.json")
+    with open(path, encoding="utf-8-sig") as f: c = json.load(f)
+    c["discord_client_id"] = cid
+    with open(path + ".tmp", "w", encoding="utf-8") as f: json.dump(c, f, indent=2, ensure_ascii=False)
+    os.replace(path + ".tmp", path)
+    keyring.set_password(c["secrets_service"], "discord_client_secret", value)
+    try: keyring.delete_password(c["secrets_service"], "discord_refresh_token")      # autorisation d'une ancienne application
+    except keyring.errors.PasswordDeleteError: pass
+    print("Enregistré. Relance du dashboard : accepte la demande qui va s'afficher dans Discord.")
+    stop(); subprocess.Popen([os.path.join(os.path.dirname(sys.executable), "pythonw.exe"), os.path.abspath(__file__), "--auto"]); return 0
 
 
 # ---- App iPad ----
@@ -165,6 +189,12 @@ def main():
     if a[0] == "--stop": return 0 if stop() else 1
     if a[0] == "--setup": setup(); return 0
     if a[0] == "--secret" and len(a) == 2: return secret(a[1])
+    if a[0] == "--discord": code = link_discord(); input("Entrée pour fermer"); return code
+    if a[0] == "--claude":
+        import claude_usage
+        done = claude_usage.install(sys.executable.replace("pythonw", "python"), a[1:] != ["off"])
+        if sys.stdout: print(done)
+        return 0
     if a[0] == "--install-app":
         code = install_app(); print("Terminé." if not code else "Échec, rien n'a été cassé : corrige puis recommence.")
         input("Entrée pour fermer"); return code

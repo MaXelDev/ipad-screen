@@ -52,17 +52,15 @@
     <section class="card panel teal wk"><h2>TRAMS</h2><div class="body" id="tcl-list"></div></section>
     <section class="card panel green wk"><h2>AUJOURD'HUI<span class="end" id="n-count"></span></h2><div class="exam" id="exam"></div><div class="body" id="task-list"></div></section>
     <section class="card panel pink wk"><h2>MAILS URGENTS<span class="end" id="m-count"></span></h2><div class="body" id="mail-list"></div></section>
-    <section class="card panel teal game gm" id="game">
-      <div class="hero" id="g-hero"></div>
-      <h2><span class="tab" role="button" data-cmd="tab-games" id="g-h">MES JEUX</span><span class="tab" role="button" data-cmd="tab-voice" id="g-v">VOIX</span><span class="end" id="g-time"></span></h2>
+    <section class="card panel teal game gm v-list" id="game">
+      <div class="scene"><div class="hero" id="g-hero"></div><div class="shade"></div>
+        <i class="spark1"></i><i class="spark2"></i><i class="spark3"></i><i class="spark4"></i><i class="spark5"></i></div>
+      <h2><span class="tab t-play" role="button" data-cmd="tab-play">EN JEU</span><span class="tab t-list" role="button" data-cmd="tab-list">MES JEUX</span><span class="tab t-snd" role="button" data-cmd="tab-snd">BRUITAGES</span><span class="end" id="g-time"></span></h2>
       <div class="covers" id="g-list"></div>
-      <div class="voices"><div class="vlist" id="v-list"></div>
-        <div class="line"><div class="vtest btn" role="button" data-cmd="v-test" id="v-test">M'écouter</div><small id="v-note"></small></div></div>
+      <div class="voices"><div class="vlist" id="v-list"></div><div class="line note" id="v-note"></div></div>
       <div class="play">
-        <div class="line"><div class="cover" id="g-cover"></div><div class="gi"><b id="g-name"></b><span id="g-detail"></span>
-          <div class="line leg"><i class="cyan"></i>CPU<i class="green"></i>GPU<i class="amber"></i>TEMP</div>
-          <svg class="graph" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="lim" d="M0 50H100"/><path class="cyan" id="h-cpu" d=""/><path class="green" id="h-gpu" d=""/><path class="amber" id="h-temp" d=""/></svg>
-          <small>5 dernières minutes</small></div></div>
+        <svg class="graph" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="cyan" id="h-cpu" d=""/><path class="green" id="h-gpu" d=""/><path class="amber" id="h-temp" d=""/></svg>
+        <div class="line name"><div class="glogo" id="g-logo"></div><div class="gi"><img id="g-title" alt=""><b id="g-name"></b><span id="g-detail"></span></div></div>
       </div>
     </section>
     <section class="card panel indigo discord gm" id="discord"><h2>DISCORD<span class="end" id="d-state"></span></h2>

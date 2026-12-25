@@ -1,0 +1,71 @@
+"""Bruitages (Windows). En vocal et avec Discord relié : passe par le soundboard de Discord, tout le salon entend.
+Sinon : joué sur ce PC seulement. Les sons par défaut de Discord sont pris sur son serveur au premier usage, jamais fournis ici.
+Tes sons : fichiers .mp3 ou .wav dans %APPDATA%\\ipad-screen\\sons."""
+import ctypes, os, queue, re, threading, urllib.request
+import discord_rpc, win
+
+FOLDER = os.path.join(win.DATA, "sons")
+CACHE = os.path.join(win.DATA, "cache")
+URL = "https://cdn.discordapp.com/soundboard-sounds/%s"
+DEFAULTS = (("2", "PHAAAA"), ("6", "Ba dum tss"), ("5", "Trombone"), ("1", "Coin-coin"), ("3", "Grillons"), ("4", "Bravo"))
+_play, _known = queue.Queue(), {}
+
+
+def _mine():
+    try: return sorted(f for f in os.listdir(FOLDER) if f.lower().endswith((".mp3", ".wav")))
+    except OSError: return []
+
+
+def listing():
+    """Tuiles : sons par défaut, puis les fichiers perso, puis ceux des serveurs Discord."""
+    _known.clear()
+    for i, label in DEFAULTS: _known["s-" + i] = {"label": label, "icon": i, "sound": i, "guild": "0"}
+    for f in _mine(): _known["s-f-" + (re.sub(r"[^a-z0-9]+", "-", f.lower()).strip("-"))] = {"label": os.path.splitext(f)[0], "icon": "", "file": os.path.join(FOLDER, f)}
+    for s in discord_rpc.sounds:
+        if s.get("guild_id") not in (None, "0", ""): _known["s-" + s["sound_id"]] = {"label": s.get("name", "?"), "icon": "", "sound": s["sound_id"], "guild": s["guild_id"]}
+    return [{"id": k, "label": v["label"], "icon": v["icon"]} for k, v in _known.items()][:40]
+
+
+def state():
+    r = discord_rpc.state
+    return {"list": listing(), "to": "all" if r.get("channel") else "linked" if r["status"] in ("ok", "closed") else "me"}
+
+
+def path(sound):
+    """Fichier local d'un son Discord, téléchargé une seule fois."""
+    p = os.path.join(CACHE, "son-%s.mp3" % sound)
+    if not os.path.exists(p):
+        os.makedirs(CACHE, exist_ok=True)
+        with urllib.request.urlopen(urllib.request.Request(URL % sound, headers={"User-Agent": "ipad-screen"}), timeout=8) as r: data = r.read(2000000)
+        with open(p + ".tmp", "wb") as f: f.write(data)
+        os.replace(p + ".tmp", p)
+    return p
+
+
+def _mci(cmd):
+    out = ctypes.create_unicode_buffer(128); code = ctypes.windll.winmm.mciSendStringW(cmd, out, 128, None)
+    if code: raise OSError("lecture impossible (%d)" % code)
+    return out.value
+
+
+def _player():
+    """MCI veut que tout se passe dans le même fil. Un nouveau son remplace le précédent."""
+    while True:
+        p = _play.get()
+        try:
+            try: _mci("close bruit")
+            except OSError: pass
+            _mci('open "%s" type mpegvideo alias bruit' % p); _mci("play bruit")
+        except OSError as e: print("bruitage :", e)
+
+
+def play(aid):
+    s = _known.get(aid) or (listing() and _known.get(aid))
+    if not s: return False
+    if "sound" in s and discord_rpc.play(s["sound"], s["guild"]): return True
+    _play.put(s.get("file") or path(s["sound"])); return True
+
+
+def start():
+    os.makedirs(FOLDER, exist_ok=True)
+    threading.Thread(target=_player, daemon=True).start()

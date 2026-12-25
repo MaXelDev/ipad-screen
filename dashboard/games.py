@@ -3,7 +3,7 @@ Rien n'est injecté dans les jeux : on lit seulement les fenêtres ouvertes, les
 import base64, ctypes, glob, io, json, os, re, time, winreg
 from ctypes import wintypes as W
 import psutil
-import providers, win
+import art, providers, win
 
 HISTORY = os.path.join(win.DATA, "games.json")            # {id: date de la dernière partie}
 KNOWN = (("minecraft", "Minecraft", ("SKlauncher", "Minecraft Launcher", "Prism Launcher")), ("roblox", "Roblox", ("Roblox Player",)))
@@ -36,12 +36,6 @@ def steam_games():
     return out
 
 
-def _steam_art(appid, *kinds):
-    base = os.path.join(_reg(r"Software\Valve\Steam", "SteamPath", ""), "appcache", "librarycache", appid)
-    files = glob.glob(os.path.join(glob.escape(base), "**", "*.jpg"), recursive=True)
-    return next((f for k in kinds for f in files if os.path.basename(f).startswith(k)), None)
-
-
 _images = {}
 def image(path, size):
     """Image recadrée en JPEG (data-URI), gardée en mémoire."""
@@ -60,6 +54,18 @@ def _logo(name):
         try: _images["logo", name] = "data:image/png;base64," + base64.b64encode(win.icon_png(name, 96)).decode()
         except Exception: _images["logo", name] = ""
     return _images["logo", name]
+
+
+def _title(path):
+    """Titre dessiné du jeu (PNG transparent), sans ses marges."""
+    if not path: return ""
+    if ("title", path) not in _images:
+        try:
+            from PIL import Image
+            im = Image.open(path).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()); im.thumbnail((250, 96), Image.LANCZOS)
+            b = io.BytesIO(); im.save(b, "PNG"); _images["title", path] = "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
+        except Exception as e: print("logo de jeu illisible :", type(e).__name__); _images["title", path] = ""
+    return _images["title", path]
 
 
 def _history():
@@ -106,18 +112,32 @@ def library():
     for i, name, launchers in KNOWN:
         app = next((l for l in launchers if l in start or any(k.startswith(l) for k in start)), None)
         if app: found.setdefault("game-" + i, {"id": "game-" + i, "label": name, "cmd": "@app " + app, "cover": "", "logo": app, "exe": "", "last": 0})
-    for name, folder, exe, art in (g for f in providers.CFG.get("games_folders") or [] for g in scan(f)):
-        found.setdefault(slug(name), {"id": slug(name), "label": name, "cmd": "@open " + exe, "cover": art, "logo": exe, "exe": "", "last": 0,
+    for name, folder, exe, poster in (g for f in providers.CFG.get("games_folders") or [] for g in scan(f)):
+        found.setdefault(slug(name), {"id": slug(name), "label": name, "cmd": "@open " + exe, "cover": poster, "logo": exe, "exe": "", "last": 0,
                                       "dir": os.path.normcase(folder) + "\\"})
     for appid, name, last in steam_games():
         found["game-steam-" + appid] = {"id": "game-steam-" + appid, "label": name, "cmd": "@open steam://rungameid/" + appid, "logo": "", "exe": "",
-                                        "cover": _steam_art(appid, "library_600x900", "library_capsule", "library_header"), "last": last}
-    for i, g in found.items(): g["last"] = max(g["last"], seen.get(i, 0))
+                                        "cover": "", "last": last, "appid": appid}
+    first = [art.plain(n) for n in providers.CFG.get("games_first") or []]
+    for i, g in found.items():
+        g["last"] = max(g["last"], seen.get(i, 0))
+        g["art"] = art.find(re.sub("^game-(steam-)?", "", i), g["label"], g.get("appid"), g["logo"])
     ACTIONS.clear(); ACTIONS.update((i, g["cmd"]) for i, g in found.items())
-    order = sorted(found.values(), key=lambda g: -g["last"])[:20]
-    _list.update(at=time.monotonic(), full=found, val=[{"id": g["id"], "label": g["label"], "when": when(g["last"]),
-        "cover": image(g["cover"], (110, 165)), "logo": _logo(g["logo"]) if g["logo"] and not g["cover"] else ""} for g in order])
+    rank = lambda g: first.index(art.plain(g["label"])) if art.plain(g["label"]) in first else len(first)
+    order = sorted(found.values(), key=lambda g: (rank(g), -g["last"]))[:20]
+    _list.update(at=time.monotonic(), full=found, val=[_tile(g) for g in order])
     return _list["val"]
+
+
+def _tile(g):
+    """Affiche du jeu ; à défaut, un morceau du fond avec le logo par-dessus."""
+    a = g["art"]; poster = g["cover"] or a["affiche"]
+    return {"id": g["id"], "label": g["label"], "when": when(g["last"]), "cover": image(poster or a["fond"], (110, 165)),
+            "logo": _logo(g["logo"]) if g["logo"] and not poster else "", "sk": g["logo"] == "SKlauncher"}
+
+
+def refresh(): _list["at"] = -99
+art.changed = refresh
 
 
 # ---- Jeu en cours ----
@@ -170,34 +190,47 @@ def detect(wins, steam_id, full):
     return None
 
 
-_now = {"id": None, "since": 0}
+def starting(wins, full):
+    """Jeu pas encore ouvert : on vient de toucher sa tuile, ou son lanceur est à l'écran."""
+    if _now["tap"] and time.monotonic() - _now["tap"][1] < 40 and _now["tap"][0] in full: return _now["tap"][0], "Lancement…"
+    if "game-minecraft" in full and any(os.path.basename(e).lower() == "sklauncher.exe" for _, _, e, _ in wins): return "game-minecraft", "SKlauncher est ouvert"
+    return None
+
+
+def tapped(aid): _now["tap"] = (aid, time.monotonic())
+
+
+_now = {"id": None, "since": 0, "tap": None}
 def playing():
     """Jeu en cours pour l'iPad, ou {"id": None}. Note la partie dans l'historique."""
-    library()
-    g = detect(windows(), _reg(r"Software\Valve\Steam", "RunningAppID", 0), _list["full"])
+    library(); wins, full = windows(), _list["full"]
+    g = detect(wins, _reg(r"Software\Valve\Steam", "RunningAppID", 0), full)
     if (g and g[0]) != _now["id"]:
-        ended = _now["id"]; _now.update(id=g and g[0], since=(g and g[3]) or time.time())
+        ended = _now["id"]; _now.update(id=g and g[0], since=(g and g[3]) or time.time(), tap=None)
         h = _history(); h.update({i: int(time.time()) for i in (ended, g and g[0]) if i})
         os.makedirs(win.DATA, exist_ok=True)
         with open(HISTORY, "w", encoding="utf-8") as f: json.dump(h, f)
-        _list["at"] = -99
-    if not g: return {"id": None}
-    i, name, detail, _ = g
-    own = _list["full"].get(i, {}); steam = i.startswith("game-steam-") and i[11:]
-    return {"id": i, "name": name, "detail": detail, "min": int(time.time() - _now["since"]) // 60,
-            "cover": image(own.get("cover"), (110, 165)), "logo": _logo(own["logo"]) if own.get("logo") else "",
-            "hero": image(_steam_art(steam, "library_hero.jpg", "library_header"), (512, 290)) if steam else ""}
+        refresh()
+    if g: i, name, detail, wait = g[0], g[1], g[2], False
+    else:
+        s = starting(wins, full)
+        if not s: return {"id": None}
+        i, detail, wait = s[0], s[1], True; name = full[i]["label"]
+    own = full.get(i); a = own["art"] if own else art.find(re.sub("^game-(steam-)?", "", i), name, i[11:] if i.startswith("game-steam-") else None)
+    if own and own["label"] != name: name = own["label"]
+    return {"id": i, "name": name, "detail": detail, "wait": wait, "min": 0 if wait else int(time.time() - _now["since"]) // 60,
+            "hero": image(a["fond"] or a["affiche"], (860, 330)), "title": _title(a["logo"]), "logo": _logo(own["logo"]) if own and own["logo"] and not a["logo"] else ""}
 
 
 # ---- Discord, sans configuration ----
 MIC = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone\NonPackaged"
-def mic_in_use(app="discord.exe"):
+def mic_in_use():
     """Windows note quand un programme ouvre le micro : pour Discord, c'est « en vocal »."""
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, MIC) as k:
             for n in range(winreg.QueryInfoKey(k)[0]):
                 name = winreg.EnumKey(k, n)
-                if name.lower().endswith("#" + app) and _reg(MIC + "\\" + name, "LastUsedTimeStart") and _reg(MIC + "\\" + name, "LastUsedTimeStop") == 0: return True
+                if "#discord#" in name.lower() and _reg(MIC + "\\" + name, "LastUsedTimeStart") and _reg(MIC + "\\" + name, "LastUsedTimeStop") == 0: return True
     except OSError: pass
     return False
 

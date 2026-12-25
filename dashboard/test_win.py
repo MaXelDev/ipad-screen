@@ -100,17 +100,45 @@ assert win.run("@discord mute"); until(lambda: D.state["mute"] and len(D.state["
 assert win.run("@discord deaf"); until(lambda: err == ["fermé"])
 assert not win.run("@discord autre")
 
-# voix : hauteur juste, pas de bruit dans le silence, pas de saturation, assez rapide pour le direct
-import numpy as np, voice as V
-t = np.arange(V.RATE * 2) / V.RATE; note = .5 * np.sin(2 * np.pi * 200 * t); top = lambda x: np.argmax(np.abs(np.fft.rfft(x[V.RATE // 2:V.RATE * 3 // 2] * np.hanning(V.RATE))))
-assert abs(top(V.render(note, "grave")) - 156) < 12 and abs(top(V.render(note, "helium")) - 320) < 25
-for e in V.EFFECTS:
-    t0 = time.perf_counter(); y = V.render(note, e); cost = (time.perf_counter() - t0) / 2
-    assert len(y) == len(note) and np.isfinite(y).all() and .02 < np.abs(y).max() <= 1 and cost < .2, (e, cost)
-    assert np.abs(V.render(note * 0, e)).max() < 1e-6, e
+# bruitages : sur Discord en vocal, sinon sur le PC ; fichiers perso listés
+import sounds as B
+played = []; B._play.put = played.append; B.path = lambda i: "son" + i
+os.makedirs(B.FOLDER); open(os.path.join(B.FOLDER, "Mon Rire.mp3"), "w").close(); open(os.path.join(B.FOLDER, "note.txt"), "w").close()
+D.state = {"status": "ok", "channel": None}; assert B.state()["to"] == "linked" and [x["label"] for x in B.listing()][-1] == "Mon Rire" and len(B.listing()) == 7
+assert win.run("@sound s-2") and win.run("@sound s-f-mon-rire-mp3") and not win.run("@sound s-999") and played[0] == "son2" and played[1].endswith("Mon Rire.mp3")
+D.state = {"status": "ok", "channel": "Mine"}; assert B.state()["to"] == "all" and B.play("s-2") and D._todo.get_nowait() == ("2", "0") and len(played) == 2
+
+# utilisation de Claude : vraies valeurs seulement, réglages des autres respectés
+import claude_usage as U
+U.SETTINGS = os.path.join(tempfile.mkdtemp(), "settings.json")
+assert U.usage() == {"wait": True} and U.keep({}) == {}
+U.keep({"rate_limits": {"five_hour": {"used_percentage": 23.5, "resets_at": 5000}}}, 1000); U.keep({"rate_limits": {"seven_day": {"used_percentage": 41.2, "resets_at": 90000}}}, 1000)
+u = U.usage(1100); assert (u["session"]["used"], u["semaine"]["used"], u["session"]["seen"]) == (24, 41, "") and u["session"]["reset"]
+u = U.usage(6000); assert (u["session"]["used"], u["session"]["reset"], u["semaine"]["used"]) == (0, "", 41) and u["semaine"]["seen"]
+def settings(v=None):
+    if v is not None: open(U.SETTINGS, "w", encoding="utf-8").write(J.dumps(v))
+    return J.load(open(U.SETTINGS, encoding="utf-8"))
+settings({"hooks": {"é": 1}}); assert U.install("C:\\p.exe") == "fait" and "claude_usage.py" in settings()["statusLine"]["command"] and settings()["hooks"] == {"é": 1}
+U.install("x", False); assert "statusLine" not in settings()
+settings({"statusLine": {"command": "autre"}}); U.install("x"); U.install("x", False); assert settings() == {"statusLine": {"command": "autre"}}
+
+# lancement : tuile touchée ou SKlauncher ouvert, puis vrai jeu
+full["game-minecraft"] = {"label": "Minecraft", "exe": ""}
+assert games.starting([("SKlauncher", "Chrome_WidgetWin_1", r"C:\x\sklauncher.exe", 1)], full) == ("game-minecraft", "SKlauncher est ouvert") and games.starting([], full) is None
+games.tapped("game-perso"); assert games.starting([], full) == ("game-perso", "Lancement…")
+import art; assert art.plain("Cities: Skylines") == art.plain("Cities Skylines")
 # dossier de jeux perso
 root = tempfile.mkdtemp()
 for f in (r"Mon.Jeu\MonJeu.exe", r"Mon.Jeu\unins000.exe", r"Mon.Jeu\cover.jpg", r"Autre\game\Autre Jeu.exe", r"Vide\x.txt"):
     os.makedirs(os.path.dirname(os.path.join(root, f)), exist_ok=True); open(os.path.join(root, f), "w").close()
 assert [(n, os.path.basename(e), os.path.basename(a)) for n, _, e, a in games.scan(root)] == [("Autre", "Autre Jeu.exe", ""), ("Mon Jeu", "MonJeu.exe", "cover.jpg")] and games.scan(root + "x") == []
+# liste complète : dossier perso, ordre choisi, image perso
+providers.CFG.update(games_folders=[root], games_first=["Mon Jeu"], online_images=False, games=None)
+from PIL import Image
+os.makedirs(art.MINE); Image.new("RGB", (40, 20), "red").save(os.path.join(art.MINE, "autre-fond.png")); Image.new("RGB", (4, 4)).save(os.path.join(root, "Mon.Jeu", "cover.jpg"))
+lib = games.library(); assert lib[0]["label"] == "Mon Jeu" and {g["label"] for g in lib} >= {"Autre", "Mon Jeu"} and games.ACTIONS["game-autre"].endswith("Autre Jeu.exe")
+assert next(g for g in lib if g["label"] == "Autre")["cover"].startswith("data:image/jpeg")
+games.windows = lambda: [("x", "y", os.path.join(root, "Autre", "game", "Autre Jeu.exe"), time.time() - 125)]
+g = games.playing(); assert (g["id"], g["name"], g["min"], g["wait"]) == ("game-autre", "Autre", 2, False) and g["hero"]
+games.windows = lambda: []; assert games.playing() == {"id": None} and games._history()["game-autre"]
 print("OK")

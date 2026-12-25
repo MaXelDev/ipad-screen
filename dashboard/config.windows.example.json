@@ -5,6 +5,8 @@
   "longitude": 2.2945,
   "games": null,
   "games_folders": [],
+  "games_first": [],
+  "online_images": true,
   "discord_client_id": null,
   "trams": null,
   "notion": null,

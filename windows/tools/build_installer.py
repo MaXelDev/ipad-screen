@@ -16,7 +16,7 @@ PYTHON_SHA256 = "f05e28d161c6b15af64a7cb7f08b4a22b3a6b03eee71baee24ea557b3bdd579
 # Liste fermée : les réglages perso (config.json, buttons.json) ne peuvent pas partir dans l'installateur.
 FILES = ["LICENSE", "README.md", "app/ent.plist", "app/prebuilt/iPadScreen"] + ["dashboard/" + f for f in (
     "app.js", "index.html", "style.css", "build_embedded.py", "cube.py", "providers.py", "push_cable.py", "server.py",
-    "usbmux.py", "win.py", "games.py", "discord_rpc.py", "voice.py", "config.windows.example.json", "buttons.windows.example.json")] + [
+    "usbmux.py", "win.py", "games.py", "discord_rpc.py", "sounds.py", "art.py", "claude_usage.py", "config.windows.example.json", "buttons.windows.example.json")] + [
     "app/iPadScreen/Resources/" + f for f in ("Info.plist", "config.plist", "Icon-60@2x.png", "Icon-76.png", "Icon-76@2x.png")]
 
 
@@ -50,7 +50,7 @@ def main():
     # autocrlf désactivé : bash refuse les fins de ligne Windows
     subprocess.run(["git", "-c", "core.autocrlf=false", "-C", ROOT, "archive", f"--prefix=ipad-screen-{version}/",
                     "-o", DIST / f"ipad-screen-{version}-linux.tar.gz", "HEAD", ".", ":(exclude)windows",
-                    *(f":(exclude)dashboard/{f}" for f in ("win.py", "usbmux.py", "games.py", "discord_rpc.py", "voice.py", "test_win.py",
+                    *(f":(exclude)dashboard/{f}" for f in ("win.py", "usbmux.py", "games.py", "discord_rpc.py", "sounds.py", "art.py", "claude_usage.py", "test_win.py",
                     "buttons.windows.example.json", "config.windows.example.json"))], check=True)
     for f in sorted(DIST.glob(f"*{version}*")): print(f.name, f.stat().st_size // 1000, "Ko")
 

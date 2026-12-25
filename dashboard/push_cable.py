@@ -12,7 +12,7 @@ import build_embedded, cube, providers, server  # server.stats() lit /proc ; pro
 WIN = providers.WIN
 GAMING = WIN and providers.CFG.get("mode") == "gaming"
 if WIN: import usbmux, win
-if GAMING: import discord_rpc, games, voice
+if GAMING: import claude_usage, discord_rpc, games, sounds
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 5902
 BUTTONS = providers.load("buttons")
@@ -129,7 +129,7 @@ def discord():
 
 FAST = [("stats", server.stats), ("now_playing", now_playing), ("volume", volume), ("cube", cube.state)]
 if any("mic" in m for m in MENU): FAST.append(("mic", win.mic))
-if GAMING: FAST += [("playing", games.playing), ("games", games.library), ("discord", discord), ("voice", lambda: voice.state)]
+if GAMING: FAST += [("playing", games.playing), ("games", games.library), ("discord", discord), ("sounds", sounds.state)]
 
 
 def fast():
@@ -148,7 +148,7 @@ def fast():
 # providers.cached() décide quand interroger vraiment le réseau : on peut demander souvent.
 SLOW = {"weather": providers.weather, "transport": providers.transport, "notion": providers.notion,
         "mail": providers.mail, "quota": providers.quota}
-if GAMING: SLOW = {"weather": providers.weather, "quota": providers.quota, "ping": win.ping}
+if GAMING: SLOW = {"weather": providers.weather, "quota": providers.quota if providers.CFG.get("quota_cmd") else claude_usage.usage, "ping": win.ping}
 
 
 try: SPRITE = cube.sprite()
@@ -178,13 +178,13 @@ class Link:
 
     def hello(self):
         self.raw(PAGE)
-        self.send({"buttons": MENU, "cube_sprite": SPRITE, "mode": "gaming" if GAMING else "", "voices": voice.MENU if GAMING else []})
+        self.send({"buttons": MENU, "cube_sprite": SPRITE, "mode": "gaming" if GAMING else ""})
 
     def handle(self, aid):
         if aid == "refresh":
             with self.lock: self.sent.clear()
             self.hello(); self.wake.set(); return
-        cmd = SCREEN if aid == "screen" and not WIN else ACTIONS.get(aid) or (GAMING and (games.ACTIONS.get(aid) or games.ACTIONS_DISCORD.get(aid) or voice.ACTIONS.get(aid)))   # l'app passe en 2e écran : lancer l'émetteur
+        cmd = SCREEN if aid == "screen" and not WIN else ACTIONS.get(aid) or (GAMING and (games.ACTIONS.get(aid) or games.ACTIONS_DISCORD.get(aid) or (aid.startswith("s-") and "@sound " + aid)))   # l'app passe en 2e écran : lancer l'émetteur
         if not cmd:
             print("appui ignoré (inconnu)"); return
         print("appui ->", aid)
@@ -195,6 +195,7 @@ class Link:
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except Exception as e:
             print("échec lancement", aid, ":", e); return
+        if GAMING and aid in games.ACTIONS: games.tapped(aid)
         self.send({"ack": aid}, force=True)
         threading.Timer(0.25, self.wake.set).start()   # le lecteur/volume a changé : rafraîchir tout de suite
 
@@ -242,7 +243,7 @@ def main():
     if GAMING and providers.CFG.get("discord_client_id"):
         discord_rpc.start(providers.CFG["discord_client_id"], lambda: providers.secret("discord_client_secret"), providers.CFG["secrets_service"],
                           lambda: LINKS and LINKS[0].wake.set())
-    if GAMING: voice.start(lambda: LINKS and LINKS[0].wake.set())
+    if GAMING: sounds.start()
     why = None
     while True:
         try:

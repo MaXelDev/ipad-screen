@@ -21,7 +21,7 @@
     screen: '<path d="M3 5h18v11H3zM8 20h8M12 16v4"/>'
   };
   var spr = null, cubeTimer = 0, cubeStep = 0, mood = "";
-  var zen = false, away = null, snooze = 0, shown = -1, born = new Date(), lastData = 0, track = null, trackAt = 0, net = [], hist = { cpu: [], gpu: [], temp: [] }, pending = {};
+  var zen = false, away = null, snooze = 0, shown = -1, born = new Date(), lastData = 0, track = null, trackAt = 0, net = [], game = null, hist = { cpu: [], gpu: [], temp: [] }, pending = {};
 
   function $(id) { return document.getElementById(id); }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
@@ -127,10 +127,11 @@
     },
     quota: function (q) {
       ["session", "semaine"].forEach(function (k) {
-        if (!q[k]) { return; }
-        txt("q-" + k, q[k].used + " %"); wid("mq-" + k, q[k].used);
-        $("mq-" + k).parentNode.parentNode.className = "q" + (q[k].used >= 85 ? " hot" : "");
-        txt("qr-" + k, q[k].reset ? "remise à zéro " + (k === "session" ? "à " + q[k].reset.split(" à ")[1] : "le " + q[k].reset) : "");
+        var v = q[k];      // absent, éteint ou en erreur : effacer, jamais laisser une ancienne valeur
+        txt("q-" + k, v ? v.used + " %" : "--"); wid("mq-" + k, v ? v.used : 0);
+        $("mq-" + k).parentNode.parentNode.className = "q" + (v && v.used >= 85 ? " hot" : "");
+        txt("qr-" + k, !v ? (q.off ? "non configuré" : q.wait ? "attend un message à Claude" : "indisponible")
+          : (v.reset ? "remise à zéro " + (k === "session" ? "à " + v.reset.split(" à ")[1] : "le " + v.reset.slice(0, 5)) : "remis à zéro") + (v.seen ? " · vu " + v.seen : ""));
       });
     },
     buttons: function (list) {
@@ -168,18 +169,11 @@
     },
     mode: function (m) { $("wrap").className = m; },
     ping: function (p) { txt("s-ping", p.ms == null ? "hors ligne" : p.ms + " ms"); },
-    voices: function (list) {
-      var h = "", i;
-      for (i = 0; i < list.length; i++) { h += '<div class="vx btn" role="button" data-cmd="' + esc(list[i].id) + '"><svg viewBox="0 0 24 24"><g class="st">' + (VOX[list[i].id] || "") + "</g></svg>" + esc(list[i].label) + "</div>"; }
+    sounds: function (v) {
+      var h = "", i, b;
+      for (i = 0; i < v.list.length; i++) { b = v.list[i]; h += '<div class="vx btn" role="button" data-cmd="' + esc(b.id) + '"><svg viewBox="0 0 24 24"><g class="st">' + (SND[b.icon] || ICON.music) + "</g></svg><span>" + esc(b.label) + "</span></div>"; }
       $("v-list").innerHTML = h;
-    },
-    voice: function (v) {
-      var a = $("v-list").children, i;
-      for (i = 0; i < a.length; i++) { mark(a[i], "sel", a[i].getAttribute("data-cmd") === "v-" + v.effect); }
-      mark($("g-v"), "live", v.live);
-      txt("v-test", v.test === "rec" ? "Parle…" : v.test === "play" ? "Lecture…" : "M'écouter");
-      txt("v-note", v.live ? "En direct : les autres t'entendent avec cet effet. Retouche-le pour ta voix normale."
-        : v.cable ? "Choisis un effet : il s'active en direct." : "Micro virtuel absent : choisis un effet, puis « M'écouter ».");
+      txt("v-note", { all: "En vocal : tout le salon entend.", linked: "Toi seul entends. En vocal sur Discord, tout le salon entendra.", me: "Toi seul entends. Pour tes amis : « Relier Discord » dans le menu Démarrer." }[v.to]);
     },
     games: function (list) {
       var h = "", i, g;
@@ -190,11 +184,15 @@
       $("g-list").innerHTML = h || '<div class="mut">Aucun jeu trouvé. Ajoute les tiens dans config.json.</div>';
     },
     playing: function (g) {
-      mark($("game"), "ingame", !!g.id);
-      txt("g-h", g.id ? "EN JEU" : "MES JEUX"); txt("g-time", g.id ? (g.min < 60 ? g.min + " min" : Math.floor(g.min / 60) + " h " + pad(g.min % 60)) : "");
+      var el = $("game");
+      if ((g.id || null) !== game) { game = g.id || null; view(game ? "play" : "list"); }      // un jeu s'ouvre ou se ferme : montrer la bonne page
+      mark(el, "ingame", !!g.id); mark(el, "wait", !!g.wait);
+      txt("g-time", g.id && !g.wait ? (g.min < 60 ? g.min + " min" : Math.floor(g.min / 60) + " h " + pad(g.min % 60)) : "");
       $("g-hero").style.backgroundImage = g.hero ? "url(" + g.hero + ")" : "";
       if (!g.id) { return; }
-      txt("g-name", g.name); txt("g-detail", g.detail); $("g-cover").outerHTML = cover(g).replace('class="cover"', 'class="cover" id="g-cover"');
+      $("g-title").style.display = g.title ? "block" : "none"; if (g.title) { $("g-title").src = g.title; }
+      txt("g-name", g.title ? "" : g.name); txt("g-detail", g.detail);
+      $("g-logo").style.display = g.logo ? "block" : "none"; $("g-logo").style.backgroundImage = g.logo ? "url(" + g.logo + ")" : "";
     },
     discord: function (d) {
       var r = d.rpc || {}, ok = d.open && r.status === "ok", h = "", i, u;
@@ -219,23 +217,25 @@
   };
   var FAIL = { transport: "tcl-list", notion: "task-list", mail: "mail-list" };
 
-  var VOX = {
-    "v-grave": '<path d="M12 4v14M6 12l6 6 6-6"/>', "v-helium": '<path d="M12 20V6M6 12l6-6 6 6"/>',
-    "v-demon": '<path d="M5 3c0 3 1 4 3 5h8c2-1 3-2 3-5M6 9a7 7 0 1 0 12 0M9 13l2 1M15 13l-2 1M9 17c2 1 4 1 6 0"/>',
-    "v-robot": '<path d="M5 9h14v10H5zM12 9V5M9 13h.01M15 13h.01M9 16h6"/>',
-    "v-radio": '<path d="M7 9h10v12H7zM9 9V3M10 13h4M10 16h4"/>',
-    "v-echo": '<path d="M5 9v6M9 6v12M13 8v8M17 10v4M20 11v2"/>',
-    "v-cave": '<path d="M3 20c0-9 4-15 9-15s9 6 9 15M8 20c0-5 2-8 4-8s4 3 4 8M3 20h18"/>',
-    "v-alien": '<path d="M12 3c5 0 8 3 8 8 0 4-5 10-8 10S4 15 4 11c0-5 3-8 8-8zM8 11l3 3M16 11l-3 3"/>'
+  var SND = {      // un dessin par son par défaut de Discord
+    2: '<path d="M3 10v4h4l9 5V5L7 10zM19 8.5c1.5 2 1.5 5 0 7M21.5 6c2.5 3.5 2.5 8.5 0 12"/>',
+    6: '<ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v7c0 1.7 3.6 3 8 3s8-1.3 8-3V9M15 7l5-5M9 7L4 2"/>',
+    5: '<path d="M3 9h13a3 3 0 0 1 0 6H8a2 2 0 0 1 0-4h7M16 9l5-3v12l-5-3"/>',
+    1: '<path d="M14 4a4 4 0 0 1 4 4l3 1.5-3 1.5c0 2 2 3 2 5 0 3-3 4-7 4H9c-4 0-6-3-6-7 2 2 5 2 7 0V8a4 4 0 0 1 4-4zM14.5 7.5h.01"/>',
+    3: '<ellipse cx="11" cy="13" rx="7" ry="3.5"/><path d="M17 11c1-3 2-5 4-6M17 12c2-2 3-2 5-2M8 16l-2 4M12 16.5l2 3.5M9 10L6 5l-3 4"/>',
+    4: '<path d="M8 12L5.5 8.5M10.5 10.5L7 6M13 9l-2.5-3.5M15 11l-1-4M8 12c-2 2-2 5 0 7s6 2 8 0 3-4 1-8M18 3v2M21 5l-1.5 1.5M14.5 2.5l.5 1.5"/>'
   };
   var MIC = "M12 4a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-5 0v-5A2.5 2.5 0 0 1 12 4zM6 11.5a6 6 0 0 0 12 0M12 17.5V21", EAR = "M5 14v-2a7 7 0 0 1 14 0v2M4 14h3v5H4zM17 14h3v5h-3z";
   function round(id, label, d, cut) { return '<div class="btn round' + (cut ? " cut" : "") + '" role="button" aria-label="' + label + '" data-cmd="' + id + '"><svg viewBox="0 0 24 24"><path class="st" d="' + d + (cut ? "M4 4l16 16" : "") + '"/></svg></div>'; }
-  function cover(g) { return '<div class="cover"' + (g.cover ? ' style="background-image:url(' + g.cover + ')"' : "") + ">" + (!g.cover && g.logo ? '<i style="background-image:url(' + g.logo + ')"></i>' : "") + "</div>"; }
+  function cover(g) {      // sans affiche : le fond du jeu avec le logo du lanceur par-dessus
+    return '<div class="cover' + (g.cover && g.logo ? " on" : "") + (g.sk ? " sk" : "") + '"' + (g.cover ? ' style="background-image:url(' + g.cover + ')"' : "") + ">" + (g.logo ? '<i style="background-image:url(' + g.logo + ')"></i>' : "") + "</div>";
+  }
+  function view(v) { ["play", "list", "snd"].forEach(function (k) { mark($("game"), "v-" + k, k === v); }); }
   function heat(id, on) { mark($(id), "hot", on); }
   function curve(k, v) {      // une mesure toutes les 2 s : 150 points = 5 minutes
     var a = hist[k], d = "", i, n;
     a.push(v); if (a.length > 150) { a.shift(); }
-    if ($("game").className.indexOf("ingame") < 0) { return; }
+    if ($("game").className.indexOf("v-play") < 0) { return; }
     for (i = 0, n = a.length; i < n; i++) { d += (i ? "L" : "M") + (100 - (n - 1 - i) * 100 / 149).toFixed(1) + " " + (98 - .96 * Math.min(100, a[i])).toFixed(1); }
     $("h-" + k).setAttribute("d", d);
   }
@@ -252,6 +252,8 @@
     lastData = Date.now(); if (away) { tick(); animate(); }
     for (var k in snap) {
       if (!snap.hasOwnProperty(k) || !render[k]) { continue; }
+      if (k === "quota") { render.quota(snap[k] || {}); continue; }
+      if (k === "cube" && snap[k] && snap[k].off) { $("claude").className = "card panel purple claude"; continue; }
       if (snap[k] && snap[k].off) { if (FAIL[k]) { empty(FAIL[k], "Non configuré<br>voir config.json"); } continue; }
       if (snap[k] && snap[k].error) { if (FAIL[k]) { empty(FAIL[k], "Service injoignable<br>nouvel essai dans 30 s"); } continue; }
       try { render[k](snap[k]); } catch (e) { if (window.console) { console.error(k + " : " + e); } }
@@ -273,7 +275,7 @@
   function press(el) {
     var id = el.getAttribute("data-cmd");
     if (id === "clock") { zen = true; tick(); return; }      // reste sur l'iPad
-    if (id.indexOf("tab-") === 0) { mark($("game"), "voice", id === "tab-voice"); return; }
+    if (id.indexOf("tab-") === 0) { view(id.slice(4)); return; }
     send(id);
     if (id === "screen") { return; }
     clearTimeout(pending[id]);

@@ -27,6 +27,7 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 
 [Tasks]
 Name: "auto"; Description: "Lancer le dashboard au démarrage de Windows"; Flags: unchecked
+Name: "claude"; Description: "Afficher l'utilisation de Claude Code (ajoute une « status line » à ses réglages)"; Flags: unchecked; Check: HasClaude
 
 [InstallDelete]
 ; Fichiers de la version précédente. Les réglages sont ailleurs, dans %APPDATA%\ipad-screen.
@@ -43,6 +44,8 @@ Name: "{group}\iPad Screen - Arrêter"; Filename: "{app}\runtime\pythonw.exe"; P
 Name: "{group}\iPad Screen - Réglages"; Filename: "{userappdata}\ipad-screen"
 Name: "{group}\iPad Screen - Installer l'app sur l'iPad"; Filename: "{app}\runtime\python.exe"; Parameters: """{app}\ipad_screen.py"" --install-app"; IconFilename: "{app}\icon.ico"
 
+Name: "{group}\iPad Screen - Relier Discord"; Filename: "{app}\runtime\python.exe"; Parameters: """{app}\ipad_screen.py"" --discord"; IconFilename: "{app}\icon.ico"
+
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "iPad Screen"; ValueData: """{app}\runtime\pythonw.exe"" ""{app}\ipad_screen.py"" --auto"; Tasks: auto; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "iPad Screen"; Tasks: not auto; Flags: deletevalue uninsdeletevalue
@@ -51,10 +54,20 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"" --setup"; Flags: runhidden
 Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"""; Description: "Lancer iPad Screen"; Flags: postinstall nowait skipifsilent
 
+Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"" --claude"; Flags: runhidden; Tasks: claude
+
+[UninstallRun]
+Filename: "{app}\runtime\pythonw.exe"; Parameters: """{app}\ipad_screen.py"" --claude off"; Flags: runhidden; RunOnceId: "Claude"
+
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
 
 [Code]
+function HasClaude: Boolean;
+begin
+  Result := DirExists(GetEnv('USERPROFILE') + '\.claude');
+end;
+
 function StopApp: Boolean;
 var
   Code: Integer;

@@ -253,7 +253,7 @@ def volume():
 
 def _app_sessions(exe):
     from pycaw.pycaw import AudioUtilities
-    return [s.SimpleAudioVolume for s in AudioUtilities.GetAllSessions() if s.Process and s.Process.name().lower() == exe.lower()]
+    return [s.SimpleAudioVolume for s in AudioUtilities.GetAllSessions() if s.Process and s.Process.name().lower().startswith(os.path.splitext(exe.lower())[0])]
 
 
 def app_volume(exe):
@@ -271,6 +271,23 @@ def _press(combo):
     return True
 
 
+# ---- Capture d'écran ----
+def _known_folder(guid):
+    p = ctypes.c_wchar_p(); g = GUID(guid)
+    if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(g), 0, None, ctypes.byref(p)): return os.path.expanduser("~")
+    return p.value
+
+
+CAPTURES = os.path.join(_known_folder("{33E28130-4E1E-4676-835A-98395C3BC3BB}"), "Captures iPad Screen")       # dans Images
+def capture():
+    """Écran principal dans un PNG. None si l'image est toute noire (jeu en plein écran exclusif)."""
+    from PIL import ImageGrab
+    im = ImageGrab.grab()
+    if not im.convert("L").getbbox(): print("capture noire : mets le jeu en « plein écran fenêtré »"); return None
+    os.makedirs(CAPTURES, exist_ok=True)
+    path = os.path.join(CAPTURES, time.strftime("%Y-%m-%d %Hh%Mm%S") + ".png"); im.save(path, compress_level=1); return path
+
+
 # ---- Boutons ----
 def _open(target):
     ctypes.windll.user32.AllowSetForegroundWindow(-1)      # laisser l'app passer devant
@@ -280,7 +297,7 @@ def _open(target):
 
 def run(cmd):
     """Une commande de buttons.json, ou une liste de commandes. False si elle n'a pas pu être lancée.
-    @app Nom · @open adresse-ou-fichier · @media play|next|prev · @volume [programme.exe] +5|-5|mute · @mic · @voice effet|test · @lock · @keys win+alt+r · @discord mute|deaf · sinon commande cmd.exe."""
+    @app Nom · @open adresse-ou-fichier · @media play|next|prev · @volume [programme.exe] +5|-5|mute · @mic · @capture · @captures (le dossier) · @sound s-2 · @lock · @keys win+alt+r · @discord mute|deaf · sinon commande cmd.exe."""
     if isinstance(cmd, list): return all([run(c) for c in cmd])
     name, _, arg = cmd.partition(" "); arg = arg.strip()
     if name == "@app":
@@ -308,9 +325,11 @@ def run(cmd):
     elif name == "@discord":
         import discord_rpc
         return discord_rpc.toggle(arg)
-    elif name == "@voice":
-        import voice
-        return voice.run(arg)
+    elif name == "@sound":
+        import sounds
+        return sounds.play(arg)
+    elif name == "@capture": return bool(capture())
+    elif name == "@captures": os.makedirs(CAPTURES, exist_ok=True); _open(CAPTURES)
     elif name == "@lock": return bool(ctypes.windll.user32.LockWorkStation())
     elif name.startswith("@"): print("commande inconnue :", name); return False
     else: subprocess.Popen(cmd, shell=True, creationflags=HIDDEN, cwd=os.path.expanduser("~"),

@@ -4,6 +4,7 @@ Passe par l'accès local officiel de Discord (RPC). Il faut une application Disc
 import ctypes, json, msvcrt, queue, struct, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 
 SCOPES, REDIRECT = ["rpc", "rpc.voice.read", "rpc.voice.write"], "http://localhost"
+sounds = []                        # soundboard des serveurs
 state = {"status": "off"}          # off, closed (Discord fermé), auth (à accepter dans Discord), refused, ok
 _todo, _changed = queue.Queue(), lambda: None
 
@@ -87,6 +88,10 @@ class Session:
         self.settings(self.ask("GET_VOICE_SETTINGS"))
         for e in ("VOICE_SETTINGS_UPDATE", "VOICE_CHANNEL_SELECT"): self.ask("SUBSCRIBE", evt=e)
         self.enter()
+        global sounds
+        try:
+            d = self.ask("GET_SOUNDBOARD_SOUNDS"); sounds = d if isinstance(d, list) else d.get("soundboard_sounds", d.get("sounds", []))
+        except PermissionError as e: print("Discord, bruitages :", e)
 
     def settings(self, d): self.voice.update({k: bool(d[k]) for k in ("mute", "deaf") if k in d})
 
@@ -111,6 +116,7 @@ class Session:
 
     def event(self, m):
         e, d = m.get("evt"), m.get("data") or {}
+        if e == "ERROR": print("Discord refuse", m.get("cmd"), ":", d.get("message", ""))
         if e == "VOICE_SETTINGS_UPDATE": self.settings(d)
         elif e == "VOICE_CHANNEL_SELECT": self.enter()
         elif e in ("VOICE_STATE_CREATE", "VOICE_STATE_UPDATE"):
@@ -128,7 +134,9 @@ class Session:
             if m: self.event(m); self.publish(); continue
             try: k = _todo.get(timeout=.08)
             except queue.Empty: continue
-            self.settings(self.ask("SET_VOICE_SETTINGS", {k: not self.voice.get(k)})); self.publish()
+            if isinstance(k, tuple): cmd, args = "PLAY_SOUNDBOARD_SOUND", {"guild_id": k[1], "sound_id": k[0]}
+            else: cmd, args = "SET_VOICE_SETTINGS", {k: not self.voice.get(k)}; self.settings(args); self.publish()
+            self.p.send(1, {"cmd": cmd, "args": args, "nonce": str(uuid.uuid4())})      # sans attendre : Discord oublie parfois de répondre
 
 
 def set_state(**new):
@@ -139,6 +147,12 @@ def set_state(**new):
 def toggle(what):
     if state["status"] != "ok" or what not in ("mute", "deaf"): return False
     _todo.put(what); return True
+
+
+def play(sound, guild):
+    """Bruitage pour tout le salon vocal. False si on n'est pas en vocal."""
+    if state["status"] != "ok" or not state.get("channel"): return False
+    _todo.put((sound, guild)); return True
 
 
 def start(client_id, get_secret, service, changed):
