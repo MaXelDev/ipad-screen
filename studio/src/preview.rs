@@ -317,7 +317,8 @@ pub fn show(ui: &mut Ui, area: Rect, art: &mut Art, data: &Data, set: &Settings,
     if let Some(t) = data.get("wall").and_then(|w| w.as_str()).filter(|_| !s(&set.layout["theme"], "wallpaper").is_empty()).and_then(|u| art.picture(ui.ctx(), u)) { cover(&inside, &t, screen, 0.0) }
     let mut pen = Pen { ui, p: inside, art, data, at, k, skin, set };
 
-    let deck: Vec<Value> = set.buttons.as_array().into_iter().flatten().filter(|b| b["kind"] != "media" && b["pages"].as_array().is_none_or(|l| l.is_empty() || l.contains(&pg["id"]))).cloned().collect();
+    let mut deck: Vec<Value> = set.buttons.as_array().into_iter().flatten().filter(|b| b["kind"] != "media" && b["pages"].as_array().is_none_or(|l| l.is_empty() || l.contains(&pg["id"]))).cloned().collect();
+    if !model::WIN && set.config["second_screen"] != false { deck.push(json!({"id": "screen", "label": "2e écran", "kind": "cmd", "icon": "screen"})) }        // ajoutée par le dashboard sous GNOME
     let hs = model::heights(pg, pg["deck"] != false && !deck.is_empty());
     let pointer = ui.input(|i| i.pointer.hover_pos()); let mut y = 14.0; let mut target: Option<(String, usize, Rect)> = None; let mut picked = None;
     let moving = drag.as_ref().map(|d| match d { Drag::New(i) | Drag::Own(i) => i.clone(), Drag::Card(r, i) => s(&pg[r][*i], "id").to_string() });

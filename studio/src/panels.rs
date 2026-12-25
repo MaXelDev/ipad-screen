@@ -19,6 +19,7 @@ impl Studio {
 
     fn buttons_section(&mut self, ui: &mut Ui) {
         look::title(ui, "Boutons", "La rangée du bas de l'iPad. Un bouton peut faire plusieurs choses à la suite.");
+        if !model::WIN { look::switch(ui, &mut self.store.now.config, "second_screen", true, "Ajouter le bouton « 2e écran » (GNOME)"); }
         // les boutons « media » appartiennent à la carte Musique : on les garde sans les montrer
         let all = self.store.now.buttons.as_array().cloned().unwrap_or_default();
         let (media, mut deck): (Vec<_>, Vec<_>) = all.iter().cloned().partition(|b| b["kind"] == "media");
