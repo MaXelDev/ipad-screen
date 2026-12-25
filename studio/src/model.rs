@@ -399,7 +399,7 @@ mod tests {
 
     #[test]
     fn put_moves_shrinks_and_refuses() {
-        let mut l = json!({}); add_page(&mut l, &TEMPLATES[0]); let row = |l: &Value, r: &str| ids(&l["pages"][0][r]).join(" ");
+        let mut l = json!({"pages": [{"top": places(&[("clock", 2), ("media", 2)]), "stats": places(&[("cpu", 2), ("ram", 2), ("temp", 2), ("gpu", 2), ("net", 2)]), "bottom": places(&[("games", 2), ("discord", 1), ("claude", 1)])}]}); let row = |l: &Value, r: &str| ids(&l["pages"][0][r]).join(" ");
         assert!(put(&mut l, 0, "cpu", None, "bottom", 0).is_err() && put(&mut l, 0, "claude", None, "stats", 0).is_err() && put(&mut l, 0, "claude", None, "top", 0).is_err());
         assert_eq!(put(&mut l, 0, "games", Some(("bottom", 0)), "bottom", 3), Ok(("bottom".into(), 2))); assert_eq!(row(&l, "bottom"), "discord claude games");
         assert!(put(&mut l, 0, "games", Some(("bottom", 2)), "top", 0).is_err()); assert_eq!(row(&l, "bottom"), "discord claude games");
