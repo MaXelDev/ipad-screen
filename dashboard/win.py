@@ -1,7 +1,7 @@
 """Tout ce qui est propre à Windows : mesures, musique, volume, logos, lancement des apps, coffre-fort."""
 import sys
 if not hasattr(sys, "coinit_flags"): sys.coinit_flags = 0     # COM partagé entre les fils (à régler avant comtypes)
-import ctypes, datetime, hashlib, io, json, os, socket, subprocess, threading, time
+import ctypes, datetime, hashlib, io, json, os, re, socket, subprocess, threading, time
 from ctypes import wintypes as W
 import comtypes, psutil
 from comtypes import GUID, HRESULT, COMMETHOD, POINTER
@@ -76,15 +76,22 @@ def stats():
             "host": socket.gethostname(), "uptime": "%d h %02d" % (h, mn) if h else "%d min" % mn,
             "temp_c": temp, "gpu_pct": gpu,
             "disk_pct": d.percent, "disk_used_gb": round(d.used / 1e9, 1), "disk_total_gb": round(d.total / 1e9, 1),
-            "net_down_kbs": down, "net_up_kbs": up}
+            "net_down_kbs": down, "net_up_kbs": up, "battery": battery()}
 
 
-def ping():
-    """Aller-retour jusqu'à un serveur proche (1.1.1.1), en ms."""
-    t = time.perf_counter()
-    try: socket.create_connection(("1.1.1.1", 443), timeout=2).close()
-    except OSError: return {"ms": None}
-    return {"ms": round((time.perf_counter() - t) * 1000)}
+def battery():
+    b = psutil.sensors_battery()
+    return {"pct": round(b.percent), "plug": bool(b.power_plugged)} if b else None
+
+
+def programs():
+    """[(nom, % du processeur, Mo)], les plus gourmands d'abord."""
+    out = {}
+    for p in psutil.process_iter(["name", "cpu_percent", "memory_info"]):
+        if not p.pid or not p.info["name"]: continue           # 0 = « processus inactif »
+        o = out.setdefault(re.sub(r"\.exe$", "", p.info["name"], flags=re.I), [0, 0]); o[0] += p.info["cpu_percent"] or 0
+        if p.info["memory_info"]: o[1] += p.info["memory_info"].rss >> 20
+    return sorted(((n, c / (psutil.cpu_count() or 1), mb) for n, (c, mb) in out.items()), key=lambda x: (-round(x[1]), -x[2]))
 
 
 def secret(service, key):
@@ -260,6 +267,17 @@ def app_volume(exe):
     """Volume d'une seule app dans le mélangeur, ou None si elle n'a pas encore fait de son."""
     v = _app_sessions(exe)
     return round(max(s.GetMasterVolume() for s in v) * 100) if v else None
+
+
+def app_volumes():
+    """[(programme, volume, muet)] des apps présentes dans le mélangeur de Windows."""
+    from pycaw.pycaw import AudioUtilities
+    out = {}
+    for s in AudioUtilities.GetAllSessions():
+        try: name = s.Process and s.Process.name()
+        except psutil.Error: continue
+        if name and name not in out: v = s.SimpleAudioVolume; out[name] = (name, round(v.GetMasterVolume() * 100), bool(v.GetMute()))
+    return sorted(out.values(), key=lambda v: v[0].lower())
 
 
 KEYS = {"win": 0x5B, "alt": 0x12, "ctrl": 0x11, "shift": 0x10, "printscreen": 0x2C}

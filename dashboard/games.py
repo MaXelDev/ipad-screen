@@ -1,12 +1,15 @@
-"""Mode gaming (Windows) : jeux installés, jeu en cours, Discord sans configuration.
-Rien n'est injecté dans les jeux : on lit seulement les fenêtres ouvertes, les fichiers de Steam et le registre."""
-import base64, ctypes, glob, io, json, os, re, time, winreg
-from ctypes import wintypes as W
-import psutil
-import art, providers, win
+"""Jeux installés, jeu en cours, Discord sans configuration (Windows).
+Rien n'est injecté dans les jeux : on lit seulement les fenêtres ouvertes (Linux : les programmes), les fichiers de Steam et le registre."""
+import base64, glob, io, json, os, re, shlex, time
+import art, providers
+WIN, system = providers.WIN, providers.system
+if WIN:
+    import ctypes, psutil, winreg
+    from ctypes import wintypes as W
+    import win
 
-HISTORY = os.path.join(win.DATA, "games.json")            # {id: date de la dernière partie}
-KNOWN = (("minecraft", "Minecraft", ("SKlauncher", "Minecraft Launcher", "Prism Launcher")), ("minecraft-rust", "Minecraft Rust", ("Horizon Launcher",)), ("roblox", "Roblox", ("Roblox Player",)))
+HISTORY = os.path.join(providers.DATA, "games.json")            # {id: date de la dernière partie}
+KNOWN = (("minecraft", "Minecraft", ("SKlauncher", "Minecraft Launcher", "Prism Launcher")), ("minecraft-rust", "Minecraft Rust", ("Horizon Launcher",)), ("roblox", "Roblox", ("Roblox Player", "Sober")))
 FOLDERS = re.compile(r"\\(?:steamapps\\common|XboxGames|Epic Games|Ubisoft Game Launcher\\games|Riot Games|GOG Galaxy\\Games|EA Games)\\([^\\]+)\\", re.I)
 NOT_GAMES = {"launcher", "riot client", "steamworks shared", "directxredist"}
 ACTIONS = {}                                              # id -> commande, complétée par la liste des jeux
@@ -21,7 +24,7 @@ def _reg(path, name, default=None):
 # ---- Jeux installés ----
 def steam_games():
     """[(appid, nom, dernière partie)] de toutes les bibliothèques Steam."""
-    root, out = _reg(r"Software\Valve\Steam", "SteamPath"), []
+    root, out = _reg(r"Software\Valve\Steam", "SteamPath") if WIN else system.steam_root(), []
     if not root: return out
     libs = {os.path.normcase(os.path.normpath(root))}
     try:
@@ -32,7 +35,7 @@ def steam_games():
         try:
             with open(m, encoding="utf-8") as f: v = dict(re.findall(r'"(appid|name|LastPlayed)"\s+"([^"]*)"', f.read()))
         except OSError: continue
-        if v.get("appid") and v.get("name") and v["appid"] != "228980": out.append((v["appid"], v["name"], int(v.get("LastPlayed") or 0)))
+        if v.get("appid") and v.get("name") and v["appid"] != "228980" and not re.match(r"Proton |Steam Linux Runtime", v["name"]): out.append((v["appid"], v["name"], int(v.get("LastPlayed") or 0)))
     return out
 
 
@@ -51,7 +54,7 @@ def image(path, size):
 
 def _logo(name):
     if ("logo", name) not in _images:
-        try: _images["logo", name] = "data:image/png;base64," + base64.b64encode(win.icon_png(name, 96)).decode()
+        try: _images["logo", name] = "data:image/png;base64," + base64.b64encode(system.icon_png(name, 96)).decode()
         except Exception: _images["logo", name] = ""
     return _images["logo", name]
 
@@ -91,11 +94,12 @@ def scan(folder):
     for d in sorted(os.scandir(root), key=lambda d: d.name) if os.path.isdir(root) else []:
         if not d.is_dir(): continue
         p = glob.escape(d.path)
-        exes = [f for depth in ("*.exe", "*\\*.exe", "*\\*\\*.exe") for f in glob.glob(os.path.join(p, depth)) if not TOOLS.search(os.path.basename(f))]
+        kinds = ("*.exe",) if WIN else ("*.x86_64", "*.AppImage", "start*.sh")
+        exes = [f for deep in ((), ("*",), ("*", "*")) for k in kinds for f in glob.glob(os.path.join(p, *deep, k)) if not TOOLS.search(os.path.basename(f))]
         if not exes: continue
         letters = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
         same = lambda f: letters(os.path.splitext(os.path.basename(f))[0])[:6] == letters(d.name)[:6]
-        exe = max(exes, key=lambda f: (same(f), -f.count("\\"), os.path.getsize(f)))       # nom proche du dossier, puis le moins enfoui
+        exe = max(exes, key=lambda f: (same(f), -f.count(os.sep), os.path.getsize(f)))       # nom proche du dossier, puis le moins enfoui
         art = [f for f in glob.glob(os.path.join(p, "*")) if re.search(r"(cover|poster|folder)\.(jpe?g|png|webp)$", f, re.I)]
         out.append((re.sub(r"[._]+", " ", d.name).strip(), d.path, exe, art[0] if art else ""))
     return out
@@ -105,16 +109,16 @@ _list = {"at": -99, "val": [], "full": {}}
 def library():
     """Jeux à afficher, le dernier joué d'abord. Relu chaque minute (jeu installé ou supprimé)."""
     if time.monotonic() - _list["at"] < 60: return _list["val"]
-    seen, found, start = _history(), {}, win.apps()
+    seen, found, start = _history(), {}, system.apps()
     for g in providers.CFG.get("games") or []:            # choix de l'utilisateur
-        i = slug(g["name"]); path = os.path.expandvars(g.get("cover") or "")
+        i = slug(g["name"]); path = os.path.expandvars(os.path.expanduser(g.get("cover") or ""))
         found[i] = {"id": i, "label": g["name"], "cmd": g["cmd"], "cover": path, "logo": g.get("icon", ""), "exe": g.get("exe", "").lower(), "last": 0}
     for i, name, launchers in KNOWN:
         app = next((l for l in launchers if l in start or any(k.startswith(l) for k in start)), None)
         if app: found.setdefault("game-" + i, {"id": "game-" + i, "label": name, "cmd": "@app " + app, "cover": "", "logo": app, "exe": "", "last": 0})
     for name, folder, exe, poster in (g for f in providers.CFG.get("games_folders") or [] for g in scan(f)):
-        found.setdefault(slug(name), {"id": slug(name), "label": name, "cmd": "@open " + exe, "cover": poster, "logo": exe, "exe": "", "last": 0,
-                                      "dir": os.path.normcase(folder) + "\\"})
+        found.setdefault(slug(name), {"id": slug(name), "label": name, "cmd": "@open " + exe if WIN else shlex.quote(exe), "cover": poster, "logo": exe if WIN else "", "exe": "", "last": 0,
+                                      "dir": os.path.normcase(folder) + os.sep})
     for appid, name, last in steam_games():
         found["game-steam-" + appid] = {"id": "game-steam-" + appid, "label": name, "cmd": "@open steam://rungameid/" + appid, "logo": "", "exe": "",
                                         "cover": "", "last": last, "appid": appid}
@@ -124,7 +128,8 @@ def library():
         g["art"] = art.find(re.sub("^game-(steam-)?", "", i), g["label"], g.get("appid"), g["logo"])
     ACTIONS.clear(); ACTIONS.update((i, g["cmd"]) for i, g in found.items())
     rank = lambda g: first.index(art.plain(g["label"])) if art.plain(g["label"]) in first else len(first)
-    order = sorted(found.values(), key=lambda g: (rank(g), -g["last"]))[:20]
+    hidden = {art.plain(n) for n in providers.CFG.get("games_hidden") or []}
+    order = [g for g in sorted(found.values(), key=lambda g: (rank(g), -g["last"])) if art.plain(g["label"]) not in hidden][:20]
     _list.update(at=time.monotonic(), full=found, val=[_tile(g) for g in order])
     return _list["val"]
 
@@ -154,7 +159,7 @@ def _program(pid):
     return _exe[pid]
 
 
-def windows():
+def _windows():
     """[(titre, classe, programme, date de lancement)] des fenêtres visibles."""
     u, out, pids = ctypes.windll.user32, [], set()
     @ctypes.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
@@ -169,6 +174,9 @@ def windows():
     u.EnumWindows(each, 0)
     for old in set(_exe) - pids: del _exe[old]
     return [(t, c, *_program(p)) for t, c, p in out]
+
+
+windows = _windows if WIN else system.windows
 
 
 def detect(wins, steam_id, full):
@@ -208,11 +216,11 @@ _now = {"id": None, "since": 0, "tap": None}
 def playing():
     """Jeu en cours pour l'iPad, ou {"id": None}. Note la partie dans l'historique."""
     library(); wins, full = windows(), _list["full"]
-    g = detect(wins, _reg(r"Software\Valve\Steam", "RunningAppID", 0), full)
+    g = detect(wins, _reg(r"Software\Valve\Steam", "RunningAppID", 0) if WIN else system.steam_running(), full)
     if (g and g[0]) != _now["id"]:
         ended = _now["id"]; _now.update(id=g and g[0], since=(g and g[3]) or time.time(), tap=None)
         h = _history(); h.update({i: int(time.time()) for i in (ended, g and g[0]) if i})
-        os.makedirs(win.DATA, exist_ok=True)
+        os.makedirs(providers.DATA, exist_ok=True)
         with open(HISTORY, "w", encoding="utf-8") as f: json.dump(h, f)
         refresh()
     if g: i, name, detail, wait = g[0], g[1], g[2], False

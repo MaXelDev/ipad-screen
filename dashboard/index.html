@@ -6,12 +6,21 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>iPad Dashboard</title>
 <link rel="stylesheet" href="style.css">
+<style id="skin"></style>
 </head>
 <body>
+<div id="wall"></div>
 <div id="wrap">
+  <div class="row" id="r-top"></div>
+  <div class="row stats" id="r-stats"></div>
+  <div class="row" id="r-bottom"></div>
+  <div class="row deck" id="deck"></div>
+</div>
+<div id="dots"></div>
 
-  <div class="row band">
-    <section class="card clock" role="button" aria-label="Agrandir l'heure" data-cmd="clock">
+<!-- Réserve : toutes les cartes fournies. app.js pose celles de la page en cours dans les rangées. -->
+<div id="store">
+    <section class="card clock" id="clock" role="button" aria-label="Agrandir l'heure" data-cmd="clock">
       <div class="line top"><i class="dot" id="led"></i><b id="s-host">PC</b><span class="mut" id="s-up"></span><span class="end mut" id="status">connexion…</span></div>
       <div class="time"><span id="t-h">--</span><span class="colon">:</span><span id="t-m">--</span><sup id="t-s"></sup></div>
       <div class="line foot"><span class="date" id="date"></span><span class="end"><b id="w-temp">--°</b> <span class="mut" id="w-feels"></span></span></div>
@@ -37,22 +46,13 @@
         </div>
       </div>
     </section>
-  </div>
 
-  <div class="row stats">
-    <div class="card stat cyan"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-cpu" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>CPU</h2><div class="v"><b id="s-cpu">--</b> %</div></div>
-    <div class="card stat purple"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-ram" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>RAM</h2><div class="v"><b id="s-ram">--</b> %</div></div>
-    <div class="card stat amber" id="c-temp"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-temp" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>TEMP</h2><div class="v"><b id="s-temp">--</b> °C</div></div>
-    <div class="card stat green gm" id="c-gpu"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-gpu" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>GPU</h2><div class="v"><b id="s-gpu">--</b> %</div></div>
-    <div class="card stat pink wk"><svg class="ring" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle class="arc" id="m-disk" stroke-dasharray="0 200" cx="26" cy="26" r="22"/></svg><h2>DISQUE</h2><div class="v"><b id="s-disk">--</b> %</div></div>
-    <div class="card stat net teal"><h2>RÉSEAU<span class="ping" id="s-ping"></span></h2><div class="v"><b id="s-down">--</b> ↓ &nbsp;<b id="s-up2">--</b> ↑</div><svg class="spark" viewBox="0 0 100 20" preserveAspectRatio="none"><path id="spark" d=""/></svg></div>
-  </div>
+    <div class="card stat net teal" id="st-net"><h2>RÉSEAU<span class="ping" id="s-ping"></span></h2><div class="v"><b id="s-down">--</b> ↓ &nbsp;<b id="s-up2">--</b> ↑</div><svg class="spark" viewBox="0 0 100 20" preserveAspectRatio="none"><path id="spark" d=""/></svg></div>
 
-  <div class="row low">
-    <section class="card panel teal wk"><h2>TRAMS</h2><div class="body" id="tcl-list"></div></section>
-    <section class="card panel green wk"><h2>AUJOURD'HUI<span class="end" id="n-count"></span></h2><div class="exam" id="exam"></div><div class="body" id="task-list"></div></section>
-    <section class="card panel pink wk"><h2>MAILS URGENTS<span class="end" id="m-count"></span></h2><div class="body" id="mail-list"></div></section>
-    <section class="card panel teal game gm v-list" id="game">
+    <section class="card panel teal" id="c-trams"><h2>TRAMS</h2><div class="body" id="tcl-list"></div></section>
+    <section class="card panel green" id="c-notion"><h2>AUJOURD'HUI<span class="end" id="n-count"></span></h2><div class="exam" id="exam"></div><div class="body" id="task-list"></div></section>
+    <section class="card panel pink" id="c-mail"><h2>MAILS URGENTS<span class="end" id="m-count"></span></h2><div class="body" id="mail-list"></div></section>
+    <section class="card panel teal game v-list" id="game">
       <div class="scene"><div class="hero" id="g-hero"></div><div class="shade"></div>
         <i class="spark1"></i><i class="spark2"></i><i class="spark3"></i><i class="spark4"></i><i class="spark5"></i></div>
       <h2><span class="tab t-play" role="button" data-cmd="tab-play">EN JEU</span><span class="tab t-list" role="button" data-cmd="tab-list">MES JEUX</span><span class="tab t-snd" role="button" data-cmd="tab-snd">BRUITAGES</span><span class="end" id="g-time"></span></h2>
@@ -63,7 +63,7 @@
         <div class="line name"><div class="glogo" id="g-logo"></div><div class="gi"><img id="g-title" alt=""><b id="g-name"></b><span id="g-detail"></span></div></div>
       </div>
     </section>
-    <section class="card panel indigo discord gm" id="discord"><h2>DISCORD<span class="end" id="d-state"></span></h2>
+    <section class="card panel indigo discord" id="discord"><h2>DISCORD<span class="end" id="d-state"></span></h2>
       <div class="body" id="d-body"></div>
       <div class="line dctl" id="d-ctl"></div>
     </section>
@@ -72,10 +72,8 @@
       <div class="q"><div class="line"><span>Session</span><b class="end" id="q-session">--</b></div><div class="bar"><span id="mq-session"></span></div><small id="qr-session">quota indisponible</small></div>
       <div class="q"><div class="line"><span>Semaine</span><b class="end" id="q-semaine">--</b></div><div class="bar"><span id="mq-semaine"></span></div><small id="qr-semaine">quota indisponible</small></div>
     </div></section>
-  </div>
-
-  <div class="row deck" id="deck"></div>
 </div>
+<div id="fx"></div>
 <div id="away">
   <div class="big-time"><span id="a-h">--</span><span class="colon">:</span><span id="a-m">--</span></div>
   <div class="secs"><span id="a-s"></span></div>
@@ -83,6 +81,7 @@
   <div class="off"><i class="dot"></i>PC déconnecté</div>
   <div class="hint">Touche avec 3 doigts pour revenir au dashboard</div>
 </div>
+<div id="dim"></div>
 <script src="app.js"></script>
 </body>
 </html>

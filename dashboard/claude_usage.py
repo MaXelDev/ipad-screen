@@ -34,7 +34,13 @@ def usage(now=None):
         done = v["reset"] and now >= v["reset"]
         out[n] = {"used": 0 if done else round(v["used"]), "reset": "" if done or not v["reset"] else time.strftime("%d/%m à %H:%M", time.localtime(v["reset"])),
                   "seen": time.strftime("%H:%M" if now - v["at"] < 43200 else "%d/%m", time.localtime(v["at"])) if now - v["at"] > 1200 else ""}
-    return out or {"wait": True}
+    return out or ({"wait": True} if installed() else {"off": True})
+
+
+def installed():
+    try:
+        with open(SETTINGS, encoding="utf-8") as f: return "claude_usage.py" in str((json.load(f).get("statusLine") or {}).get("command", ""))
+    except (OSError, ValueError, AttributeError): return False
 
 
 def install(python, on=True):

@@ -70,8 +70,30 @@ def net_iface():
     except Exception: pass
     return "n/d"
 
+def battery():
+    import glob
+    for d in glob.glob("/sys/class/power_supply/BAT*"):
+        try: return {"pct": int(open(d + "/capacity").read()), "plug": open(d + "/status").read().strip() != "Discharging"}
+        except (OSError, ValueError): pass
+    return None
+
+def gpu():
+    """Occupation d'une carte AMD, ou None (Intel et NVIDIA ne la donnent pas dans /sys)."""
+    import glob
+    for p in glob.glob("/sys/class/drm/card*/device/gpu_busy_percent"):
+        try: return int(open(p).read())
+        except (OSError, ValueError): pass
+    return None
+
+def ping():
+    """Aller-retour jusqu'à un serveur proche (1.1.1.1), en ms."""
+    t = time.perf_counter()
+    try: socket.create_connection(("1.1.1.1", 443), timeout=2).close()
+    except OSError: return {"ms": None}
+    return {"ms": round((time.perf_counter() - t) * 1000)}
+
 def stats():
-    if providers.WIN: return providers.win.stats()
+    if providers.WIN: return providers.system.stats()
     cu, ct, cp = read_mem()
     down, up = net_rate(net_iface())   # un seul appel : le 2e mesurait sur ~0 s et donnait 0
     return {"cpu": read_cpu(), "load": open("/proc/loadavg").read().split()[0],
@@ -79,7 +101,7 @@ def stats():
             "host": socket.gethostname(), "uptime": read_uptime(),
             "temp_c": read_temp(), "net": net_iface(),
             "disk_pct": disk_root()[0], "disk_used_gb": disk_root()[1], "disk_total_gb": disk_root()[2],
-            "net_down_kbs": down, "net_up_kbs": up}
+            "net_down_kbs": down, "net_up_kbs": up, "battery": battery(), "gpu_pct": gpu()}
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -101,6 +123,9 @@ class H(BaseHTTPRequestHandler):
             if p == "/api/notion": return self._json(providers.notion())
             if p == "/api/mail": return self._json(providers.mail())
             if p == "/api/quota": return self._json(providers.quota())
+            if p == "/api/layout":
+                import layout
+                return self._json(layout.view(layout.clean(providers.load("layout"), providers.CFG, providers.WIN), lambda b: []))
             if p == "/api/weather": return self._json(providers.weather())
             if p in ("/", ""): p = "/index.html"
             return self._file(p)

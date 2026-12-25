@@ -119,14 +119,14 @@ D.state = {"status": "ok", "channel": "Mine"}; assert B.state()["to"] == "all" a
 # utilisation de Claude : vraies valeurs seulement, réglages des autres respectés
 import claude_usage as U
 U.SETTINGS = os.path.join(tempfile.mkdtemp(), "settings.json")
-assert U.usage() == {"wait": True} and U.keep({}) == {}
+assert U.usage() == {"off": True} and U.keep({}) == {}
 U.keep({"rate_limits": {"five_hour": {"used_percentage": 23.5, "resets_at": 5000}}}, 1000); U.keep({"rate_limits": {"seven_day": {"used_percentage": 41.2, "resets_at": 90000}}}, 1000)
 u = U.usage(1100); assert (u["session"]["used"], u["semaine"]["used"], u["session"]["seen"]) == (24, 41, "") and u["session"]["reset"]
 u = U.usage(6000); assert (u["session"]["used"], u["session"]["reset"], u["semaine"]["used"]) == (0, "", 41) and u["semaine"]["seen"]
 def settings(v=None):
     if v is not None: open(U.SETTINGS, "w", encoding="utf-8").write(J.dumps(v))
     return J.load(open(U.SETTINGS, encoding="utf-8"))
-settings({"hooks": {"é": 1}}); assert U.install("C:\\p.exe") == "fait" and "claude_usage.py" in settings()["statusLine"]["command"] and settings()["hooks"] == {"é": 1}
+settings({"hooks": {"é": 1}}); assert U.install("C:\\p.exe") == "fait" and "claude_usage.py" in settings()["statusLine"]["command"] and settings()["hooks"] == {"é": 1} and U.installed()
 U.install("x", False); assert "statusLine" not in settings()
 settings({"statusLine": {"command": "autre"}}); U.install("x"); U.install("x", False); assert settings() == {"statusLine": {"command": "autre"}}
 

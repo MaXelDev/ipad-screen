@@ -5,16 +5,20 @@ import json, os, time, base64, subprocess, urllib.request, urllib.parse, imaplib
 
 
 WIN = os.name == "nt"
-if WIN: import win
+if WIN:
+    import win; system = win
+else: import linux as system
+DATA = win.DATA if WIN else os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "ipad-screen")      # réglages perso
 
 
-def load(name):
-    """name.json (réglages perso, hors git ; sous Windows dans %APPDATA%\\ipad-screen), sinon l'exemple."""
+def load(name, default=None):
+    """name.json (réglages perso, hors git : %APPDATA%\\ipad-screen ou ~/.config/ipad-screen), sinon l'exemple."""
     here = os.path.dirname(os.path.abspath(__file__))
-    files = [os.path.join(here, name + ".json"), os.path.join(here, name + ".example.json")]
-    if WIN: files = [os.path.join(win.DATA, name + ".json"), os.path.join(here, name + ".windows.example.json")]
-    with open(next(f for f in files if os.path.exists(f)), encoding="utf-8-sig") as f:
-        return json.load(f)
+    files = [os.path.join(DATA, name + ".json")] + ([os.path.join(here, name + ".windows.example.json")] if WIN else
+             [os.path.join(here, name + ".json"), os.path.join(here, name + ".example.json")])      # avant : à côté du code
+    path = next((f for f in files if os.path.exists(f)), None)
+    if not path: return default
+    with open(path, encoding="utf-8-sig") as f: return json.load(f)
 
 
 CFG = load("config")
