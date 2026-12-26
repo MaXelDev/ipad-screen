@@ -21,7 +21,7 @@
 <!-- Réserve : toutes les cartes fournies. app.js pose celles de la page en cours dans les rangées. -->
 <div id="store">
     <section class="card clock" id="clock" role="button" aria-label="Agrandir l'heure" data-cmd="clock">
-      <div class="line top"><i class="dot" id="led"></i><b id="s-host">PC</b><span class="mut" id="s-up"></span><span class="end mut" id="status">connexion…</span></div>
+      <div class="line top"><i class="dot" id="led"></i><b id="s-host">PC</b><span class="bat mut"></span><span class="end mut" id="status">connexion…</span></div>
       <div class="time"><span id="t-h">--</span><span class="colon">:</span><span id="t-m">--</span><sup id="t-s"></sup></div>
       <div class="line foot"><span class="date" id="date"></span><span class="end"><b id="w-temp">--°</b> <span class="mut" id="w-feels"></span></span></div>
     </section>
@@ -79,6 +79,7 @@
   <div class="big-time"><span id="a-h">--</span><span class="colon">:</span><span id="a-m">--</span></div>
   <div class="secs"><span id="a-s"></span></div>
   <div class="big-date" id="a-date"></div>
+  <div class="bat mut"></div>
   <div class="off"><i class="dot"></i>PC déconnecté</div>
   <div class="hint">Touche avec 3 doigts pour revenir au dashboard</div>
 </div>

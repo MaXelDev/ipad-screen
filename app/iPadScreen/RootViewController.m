@@ -138,6 +138,9 @@ extern CGImageRef UIGetScreenImage(void);
         [UIScreen mainScreen].brightness = MIN(self.userBrightness, .1);
     } else if (!save) [self restoreBrightness];
     [UIApplication sharedApplication].idleTimerDisabled = !(save && d.batteryLevel <= .2);
+    if (d.batteryLevel >= 0)                            // -1 = inconnu
+        [self.web stringByEvaluatingJavaScriptFromString:[NSString stringWithFormat:@"if(window.battery){window.battery(%d,%d);}",
+            (int)lroundf(d.batteryLevel * 100), d.batteryState != UIDeviceBatteryStateUnplugged]];
 }
 
 - (void)restoreBrightness {
@@ -213,6 +216,7 @@ extern CGImageRef UIGetScreenImage(void);
         NSString *cmd = req.URL.host ?: @"";
         if ([cmd isEqualToString:@"screen"]) [self performSelector:@selector(toggleMode) withObject:nil afterDelay:0.1];
         else if ([cmd isEqualToString:@"away"] || [cmd isEqualToString:@"back"]) [self setPCAway:[cmd isEqualToString:@"away"]];
+        else if ([cmd isEqualToString:@"battery"]) [self performSelector:@selector(updatePower) withObject:nil afterDelay:0];   // page (re)chargée
         else if (cmd.length) [self.dataSink sendLine:[NSString stringWithFormat:@"{\"cmd\":\"%@\"}", cmd]];
         return NO;
     }

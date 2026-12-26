@@ -71,7 +71,7 @@
   function $(id) { return document.getElementById(id); }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-  function txt(id, v) { $(id).textContent = v; }
+  function txt(id, v) { var e = $(id); v = String(v); if (e.textContent !== v) { e.textContent = v; } }      // réécrire le même texte force Safari à redessiner
   function wid(id, p) { $(id).style.width = Math.max(0, Math.min(100, p)) + "%"; }
   function ring(id, p) { $(id).setAttribute("stroke-dasharray", (138.2 * Math.max(0, Math.min(100, p)) / 100).toFixed(1) + " 200"); }
   var VOID = {   // icône des cartes vides
@@ -94,7 +94,7 @@
     txt("t-h", pad(h)); txt("t-m", pad(d.getMinutes())); txt("t-s", pad(d.getSeconds()));
     txt("date", DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]);
     txt("a-h", pad(h)); txt("a-m", pad(d.getMinutes())); txt("a-date", $("date").textContent); wid("a-s", d.getSeconds() * 100 / 59);
-    document.body.className = (lost ? "lost" : lastData ? "live" : "") + (big ? " huge" : "");
+    var cls = (lost ? "lost" : lastData ? "live" : "") + (big ? " huge" : ""); if (document.body.className !== cls) { document.body.className = cls; }
     txt("status", lost ? "PC déconnecté" : lastData ? "en direct" : "en attente du PC…");
     $("dim").style.opacity = night(d) && d > sun ? lay.night.level / 100 : 0;
     timersTick(d);
@@ -106,7 +106,7 @@
 
   var render = {
     stats: function (s) {
-      txt("s-host", s.host.split(".")[0]); txt("s-up", "allumé depuis " + s.uptime);
+      txt("s-host", s.host.split(".")[0]);
       txt("s-cpu", Math.round(s.cpu)); ring("m-cpu", s.cpu);
       txt("s-ram", Math.round(s.ram_pct)); ring("m-ram", s.ram_pct);
       txt("s-disk", Math.round(s.disk_pct)); ring("m-disk", s.disk_pct);
@@ -512,6 +512,14 @@
   };
 
   // L'app native intercepte ipadcmd://<id> et transmet au PC.
+  window.battery = function (pct, plugged) {      // appelée par l'app iPad, même sans PC
+    var l = document.querySelectorAll(".bat"), i;      // carte Horloge et grande horloge
+    for (i = 0; i < l.length; i++) {
+      l[i].innerHTML = '<svg viewBox="0 0 26 12"><rect class="shell" x=".5" y=".5" width="22" height="11" rx="3"/><path d="M24 4v4q1.5-.5 1.5-2T24 4z"/><rect class="in" x="2" y="2" width="' + 19 * pct / 100 +
+        '" height="8" rx="1.5"/>' + (plugged ? '<path class="plug" d="M13 1L7.5 7H11l-1 4 5.5-6H12z"/>' : "") + "</svg>" + pct + " %";
+      mark(l[i], "plugged", plugged); mark(l[i], "low", !plugged && pct <= 20);
+    }
+  };
   function send(id) {
     var f = document.createElement("iframe");
     f.style.display = "none"; f.src = "ipadcmd://" + id;
@@ -566,7 +574,7 @@
   (function loop() {      // sans PC : réveil toutes les 5 s au plus, à l'heure pile pour changer de minute
     tick(); setTimeout(loop, away ? Math.min(5000, 60050 - Date.now() % 60000) : 1000);
   })();
-  if (window.__CABLE__) { send("refresh"); return; }
+  if (window.__CABLE__) { send("battery"); send("refresh"); return; }
   // Navigateur (server.py) : lecture seule, sans boutons.
   ["layout", "stats", "weather", "transport", "notion", "mail", "quota"].forEach(function (k) {
     function get() {

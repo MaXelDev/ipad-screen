@@ -17,6 +17,7 @@ Donner une seconde vie à un vieil iPad 2 : un **dashboard** du PC, par le câbl
 - **[Studio](#ipad-screen-studio)** : pages, cartes, boutons, jeux, thème et services, sans toucher à un fichier.
 - **Cartes au choix** : notes à cocher, agenda (.ics), prévisions, compte à rebours, minuteur, actus RSS, photos, courbes, programmes gourmands, volume par app, raccourcis, résultat d'une commande.
 - **Grande horloge** plein écran quand le PC est éteint ou débranché, ou en touchant l'heure (3 doigts pour revenir). Sur batterie sans PC : luminosité à 10 %, et veille automatique permise à 20 % de batterie.
+- **Batterie de l'iPad** dans la carte Horloge et sur la grande horloge (demande la dernière version de l'app iPad).
 - **Jeux** (Windows) : jeux installés avec leur pochette, jeu en cours en plein cadran avec son fond animé, temps de partie et courbes CPU / GPU / température, avec les bruitages dans un onglet.
 - **Discord et bruitages** : salon vocal, qui parle, micro et casque, volume de chaque app, sons de Discord, de tes serveurs et les tiens.
 - **2e écran (Fedora / GNOME)** : moniteur supplémentaire en 1024×768, jusqu'à 60 images/s, avec le toucher.
